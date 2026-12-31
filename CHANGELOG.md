@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.55
+
+- 修复 DSH Web 首页从 WebView HTTP 缓存加载旧 HTML，导致页面继续使用旧 `dsh-mobile-xc` bundle、标题行/右侧内容再次下移。
+- 应用加载和“刷新”都通过带时间戳参数的 URL 重新请求首页，不清理 WebView profile、不注入脚本；新 HTML 会引用当前插件 rev。
+
 ## 2.2.54
 
 - 修复浮球状态 WebView 被 `onPause`/`pauseTimers` 挂起，导致 DSH 页面在浮球期间和展开后都不再刷新。

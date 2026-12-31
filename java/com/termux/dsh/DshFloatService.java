@@ -346,7 +346,10 @@ public class DshFloatService extends Service {
     private void reloadDshPage() {
         if (destroyed || webView == null) return;
         showStatus("正在刷新…");
-        try { webView.reload(); } catch (Throwable t) { Log.e(TAG, "reload failed", t); }
+        // Reload the HTML with a fresh URL; DSH serves the HTML without
+        // Cache-Control, so a plain WebView.reload() can keep an older page
+        // (and therefore an older plugin bundle) from the HTTP cache.
+        postLoad();
     }
 
     private void restartDshBackend() {
@@ -1366,8 +1369,9 @@ public class DshFloatService extends Service {
             public void run() {
                 if (destroyed || webView == null) return;
                 String token = readDshToken();
-                String url = DSH_URL;
-                if (token != null) url = DSH_URL + "?token=" + Uri.encode(token);
+                String url = DSH_URL + "?v=" + System.currentTimeMillis();
+                if (token != null) url = DSH_URL + "?token=" + Uri.encode(token)
+                        + "&v=" + System.currentTimeMillis();
                 showStatus("正在加载 DSH 界面…");
                 Log.i(TAG, "loadUrl " + DSH_URL);
                 webView.loadUrl(url);
