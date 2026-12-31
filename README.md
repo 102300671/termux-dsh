@@ -6,6 +6,9 @@ Termux:Dsh 是一个 Android 悬浮窗前端：窗口里运行 DeepSeek Harness�
 
 当前版本：**2.2.53**
 
+仓库：<https://github.com/102300671/termux-dsh>  
+发布：<https://github.com/102300671/termux-dsh/releases/tag/v2.2.53>
+
 ![Termux:Dsh screenshot](docs/screenshot.png)
 
 ## 功能
