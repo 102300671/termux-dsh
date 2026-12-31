@@ -96,7 +96,8 @@ gh release create v2.2.53 dist/TermuxDsh-2.2.53.apk \
 - [docs/NATIVE_API.md](docs/NATIVE_API.md)：`DshNative` JS bridge、HTTP 和广播接口
 - [docs/NOTIFICATION_API.md](docs/NOTIFICATION_API.md)：通知接口和审批卡片
 - [CHANGELOG.md](CHANGELOG.md)：版本记录
-- [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)：历史里程碑 APK 的版本日志和校验值（随 Release 归档）
+- [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)：历史里程碑 APK 总览
+- `docs/releases/`：每个版本单独的 Release 日志
 
 ## 免责声明
 
