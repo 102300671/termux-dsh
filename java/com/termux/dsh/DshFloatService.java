@@ -670,12 +670,6 @@ public class DshFloatService extends Service {
                 overlayAttached = true;
             }
             DshUiState.setOverlayMode(DshUiState.BUBBLE);
-            if (webView != null && pageLoaded) {
-                // Keep the page alive in the bubble, but stop JS timers/animations
-                // while the bubble is collapsed.
-                try { webView.onPause(); } catch (Throwable ignored) { }
-                try { webView.pauseTimers(); } catch (Throwable ignored) { }
-            }
             if (webView != null) {
                 webView.evaluateJavascript("window.__dshAndroidChrome&&window.__dshAndroidChrome.sync&&window.__dshAndroidChrome.sync()", null);
             }

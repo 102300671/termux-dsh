@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.54
+
+- 修复浮球状态 WebView 被 `onPause`/`pauseTimers` 挂起，导致 DSH 页面在浮球期间和展开后都不再刷新。
+- 浮球仍保留页面、不释放；只在全屏失焦隐藏时释放页面；移除浮球状态的 WebView 暂停逻辑。
+
 ## 2.2.53
 
 - 阶段 1：清理 App 壳层。删除兜底注入脚本、调试文件写入、SW/缓存/WebView profile 清理、localhost 与 cache-buster、3.5 秒后的补注入。
