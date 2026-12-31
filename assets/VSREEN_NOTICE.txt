@@ -1,0 +1,7 @@
+vscreen core (assets/vscreen.jar) includes code derived from:
+- android-vscreen Main.java / FakeContext.java / Workarounds.java
+- Operit (shower shell) virtual display service, licensed LGPL-3.0
+  Source: https://github.com/AAswordman/Operit
+- DSH Android vscreen plugin implementation, MIT (plugin JS)
+See assets/vscreen-src/ for the complete corresponding source files and
+assets/LGPL-3.0.txt for the license text.

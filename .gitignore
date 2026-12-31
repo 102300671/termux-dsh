@@ -1,0 +1,19 @@
+# Generated artifacts
+build/
+dist/
+*.apk
+*.apk.idsig
+*.idsig
+
+# Signing material (kept outside the repository)
+*.keystore
+*.jks
+signing.properties
+signing.env
+
+# Local tooling
+.idea/
+.gradle/
+local.properties
+.DS_Store
+*.log

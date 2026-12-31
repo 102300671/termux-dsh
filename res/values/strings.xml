@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Termux:Dsh</string>
+    <string name="splash_title">Termux:Dsh</string>
+    <string name="splash_subtitle">Termux 插件 · DeepSeek Harness 前端</string>
+    <string name="status_checking">正在检查 DSH Web…</string>
+    <string name="status_starting">正在后台启动 DSH Web…</string>
+    <string name="status_loading">正在加载 DSH 界面…</string>
+    <string name="status_permission">需要授予「在 Termux 中执行命令」权限</string>
+    <string name="status_timeout">DSH Web 启动超时</string>
+    <string name="error_hint">请检查：\n1. 已安装同签名的 Termux（com.termux）\n2. Termux 环境已恢复 / proot ubuntu 中已安装 dsh\n3. 已安装 Chrome（供 WebView 内核使用）</string>
+    <string name="retry">重试</string>
+    <string name="loading_web">加载中…</string>
+</resources>

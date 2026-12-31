@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dsh_bg">#0B0F14</color>
+    <color name="dsh_surface">#121923</color>
+    <color name="dsh_text">#E6EDF3</color>
+    <color name="dsh_muted">#8B98A5</color>
+    <color name="dsh_accent">#40C4B4</color>
+    <color name="dsh_accent_dark">#2A9D8F</color>
+    <color name="dsh_error">#FF7B72</color>
+</resources>

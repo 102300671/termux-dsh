@@ -1,0 +1,55 @@
+# Changelog
+
+## 2.2.53
+
+- 阶段 1：清理 App 壳层。删除兜底注入脚本、调试文件写入、SW/缓存/WebView profile 清理、localhost 与 cache-buster、3.5 秒后的补注入。
+- App 只保留 WebView + `DshNative` bridge；Web 内按钮和布局全部由 `dsh-mobile-xc` 补丁提供。
+- `dsh-mobile-xc` 的 350ms 轮询改为 `resize` / `visibilitychange` 事件，以及 native 侧模式切换时调用 `sync`。
+- 从 AndroidManifest 移除遗留的 `DshFullscreenActivity`。
+- 浮球不释放页面；全屏失焦隐藏时才释放。
+
+## 2.2.52
+
+- 缩到浮球不再释放 WebView 页面，取消 30 秒回收计时；浮球展开保留页面状态。
+- 浮球状态暂停 WebView JS 定时器/动画，展开时恢复。
+
+## 2.2.51
+
+- 缩到浮球后保留页面 30 秒；期间展开不重新加载；超时或系统内存不足才释放。
+- 切到其他 App 仍立即释放页面。
+
+## 2.2.50
+
+- 全屏失焦或最小化成浮球时，把 WebView 页面释放为 `about:blank`，返回时重载；降低隐藏态 WebView 渲染器占用。
+
+## 2.2.49
+
+- Web 内刷新/重启/缩小/退出全屏按钮可在整个视口内拖动。
+- 顶栏和左侧栏按钮随移动端 app shell 一起下移，修复侧栏按钮单独顶格的问题。
+
+## 2.2.44
+
+- 全屏 WebView 铺满整屏；顶部填充改用 DSH Web 页面自身背景。
+- Web 顶部按钮改由 DSH Web 内渲染；浮窗标题栏去掉“权限”按钮。
+- 修复 `BUTTONS` 定义缺失导致 Web 内按钮一直未生效的问题。
+
+## 2.2.33
+
+- 文件打开改用只读 token 化 ContentProvider（`com.termux.dsh.openfiles`），避免 SAF 临时授权失效；不复制、不导出文件。
+
+## 2.2.23
+
+- 全屏不再启动独立 `DshFullscreenActivity/WebView`；同一窗口/同一页面在浮窗、全屏、浮球间切换，加载和滚动状态不丢。
+
+## 2.2.0–2.2.22
+
+- 浮窗、全屏、浮球三态；自动读取 `/root/dsh.log` token；WebViewUpgrade 内核。
+- 虚拟屏（vscreen）和 adb 集成。
+- 原生文件桌面接口：`/desktop/open`。
+- 原生通知接口、DshNative bridge、本机 HTTP 3097、权限页。
+- 无键盘适配、文件上传、麦克风请求、焦点归还、共享 UI 状态和审批路由。
+
+## 2.0.0–2.1.0
+
+- 共享 UID 方案：与 Termux 同签名、同 `sharedUserId=com.termux`，直接访问 Termux 环境和 proot Ubuntu。
+- 从全屏 Activity 前端演进到可拖动缩放的悬浮窗前端。

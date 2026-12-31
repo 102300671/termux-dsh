@@ -1,0 +1,967 @@
+--- a/dsh-mobile-xc/lib/client.js
++++ b/dsh-mobile-xc/lib/client.js
+@@ -234,6 +234,37 @@
+     "    min-width: 0;",
+     "  }",
+     "",
++    '  /* ---- 模式芯片（权限 / Agent 预设）XC_MODE_CHIPS：一行契约下保持自身宽度，容器不被压塌 ---- */',
++    '  /* 两个槽位各有一个 min-width:0 的可收缩盒子；空间不足时它们缩到 0，',
++    '     里面的图标按钮溢出并叠在一起。这里钉死容器与按钮，把压缩让给模型名。 */',
++    '  [data-mobile-nav="frame"] .uV2eYG_tools,',
++    '  [data-mobile-nav="frame"] .uV2eYG_modes,',
++    '  [data-mobile-nav="frame"] [data-slot="conversation.input.permission"],',
++    '  [data-mobile-nav="frame"] [data-slot="conversation.input.left"] {',
++    '    flex: none !important;',
++    '  }',
++    '  /* 标签已隐藏的窄容器里改为紧凑纯图标（无 chevron），给模型选择器留宽度 */',
++    '  @container (max-width: 620px) {',
++    '    [data-mobile-nav="frame"] [data-slot="conversation.input.left"] button {',
++    '      flex: none !important;',
++    '      padding: 0 6px !important;',
++    '      gap: 0 !important;',
++    '    }',
++    '    [data-mobile-nav="frame"] [data-slot="conversation.input.left"] button > svg:last-child {',
++    '      display: none !important;',
++    '    }',
++    '  }',
++    '  @container (max-width: 460px) {',
++    '    [data-mobile-nav="frame"] [data-slot="conversation.input.permission"] button {',
++    '      flex: none !important;',
++    '      padding: 0 6px !important;',
++    '      gap: 0 !important;',
++    '    }',
++    '    [data-mobile-nav="frame"] [data-slot="conversation.input.permission"] button > span:last-child {',
++    '      display: none !important;',
++    '    }',
++    '  }',
++    "",
+     "  /* ---- \u5E95\u90E8\u5B89\u5168\u533A\uFF08home indicator\uFF09---- */",
+     '  [data-mobile-nav="frame"] .uV2eYG_root {',
+     "    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;",
+@@ -3041,10 +3072,925 @@
+         } catch {
+         }
+       }
+-      exports.apply = apply;
++      exports.apply = function (ctx) {
++        try {
++          if (typeof window.__dshElementRefBootstrap === "function") window.__dshElementRefBootstrap(ctx, react);
++        } catch (e) {
++        }
++        return apply(ctx);
++      };
+       exports.disablePwa = disablePwa;
+       exports.inject = ["slots", "locale", "configForms"];
+       return module.exports;
+     }
+   });
+ })();
++
++/* dsh-mobile-xc ANDROID_CHROME_MOBILE patch: mobile-only; activates only with Termux:Dsh bridge. */
++(function () {
++  if (typeof window.__dshElementRefBootstrap !== 'function') {
++    window.__dshElementRefBootstrap = function (ctx, react) {
++      try {
++        if (window.__dshElementRefReady) return;
++        if (!ctx || typeof ctx.inject !== 'function' || !react || typeof react.createElement !== 'function') return;
++        if (!document.getElementById('dsh-element-ref-style')) {
++          var st = document.createElement('style');
++          st.id = 'dsh-element-ref-style';
++          st.setAttribute('data-dsh-element-ref', '');
++          st.textContent = '.dsh-element-ref-chip{display:inline;max-width:100%;margin:0 2px;color:var(--dsw-alias-state-business-primary);font-weight:500;white-space:inherit;overflow-wrap:anywhere;text-align:inherit}'
++            + '.dsh-element-ref-marker{margin-right:2px;font-weight:500}'
++            + '.dsh-element-ref-label{color:inherit}';
++          (document.head || document.documentElement).appendChild(st);
++        }
++        var rule = {
++          id: 'element',
++          order: 5,
++          match: function (text, from) {
++            var re = /@\[([^\]\n]+)\]\(dsh-element:([^)\s]+)\)/g;
++            re.lastIndex = from;
++            var m = re.exec(text);
++            if (!m) return undefined;
++            return { id: 'element', start: m.index, end: m.index + m[0].length, data: { label: m[1] } };
++          }
++        };
++        var source = {
++          trigger: '@',
++          name: 'element',
++          order: 99,
++          showGroupTitle: false,
++          candidates: function () { return Promise.resolve([]); },
++          onPick: function () { return undefined; },
++          openReference: function () { return false; },
++          codec: {
++            clipboardText: function (ref) { return ref; },
++            serialize: function (ref) { return Promise.resolve(ref); }
++          }
++        };
++        window.__dshElementRef = { rule: rule, source: source };
++        function ElementRefChip(props) {
++          var label = props && props.node && props.node.data && typeof props.node.data.label === 'string' ? props.node.data.label : '';
++          return react.createElement('span', { className: 'dsh-element-ref-chip', title: label, 'data-ref-chip': 'element' },
++            react.createElement('span', { className: 'dsh-element-ref-marker', 'aria-hidden': 'true' }, '@'),
++            react.createElement('span', { className: 'dsh-element-ref-label' }, label));
++        }
++        ctx.inject(['inputTriggers', 'uiConversation', 'slots'], function (scope) {
++          try {
++            var keep = function (fn, label) {
++              try {
++                if (typeof scope.effect === 'function') return scope.effect(fn, label);
++                return fn();
++              } catch (e) { return function () {}; }
++            };
++            keep(function () { return scope.inputTriggers.registerSource(source); }, 'dsh-element-ref: source');
++            keep(function () { return scope.uiConversation.userText.register(rule); }, 'dsh-element-ref: text rule');
++            scope.slots.inject('conversation.user.text.node', function () {
++              var disposeSlot = scope.slots.register({ name: 'conversation.user.text.node', key: 'element', priority: 100 }, ElementRefChip);
++              window.__dshElementRefRegistered = true;
++              return disposeSlot;
++            });
++            window.__dshElementRefReady = true;
++          } catch (e) {
++            try { console.warn('[element-ref] register failed', e); } catch (e2) {}
++          }
++        });
++      } catch (e) {
++        try { console.warn('[element-ref] bootstrap failed', e); } catch (e2) {}
++      }
++    };
++  }
++  if (window.__dshAndroidChromeMobile) return;
++  try { console.log('[android-chrome] boot innerWidth=' + window.innerWidth + ' dpr=' + window.devicePixelRatio + ' bridge=' + !!window.DshNative + ' mq=' + (window.matchMedia ? window.matchMedia('(max-width: 1023px)').matches : 'no')); } catch (e) {}
++  try { if (window.DshNative && window.DshNative.chromeDebug) { var b = window.DshNative; window.DshNative.chromeDebug('js boot innerWidth=' + window.innerWidth + ' dpr=' + window.devicePixelRatio + ' mode=' + (typeof b.getUiMode === 'function' ? b.getUiMode() : 'no-getUiMode') + ' top=' + (typeof b.getTopInset === 'function' ? b.getTopInset() : 'no-getTopInset')); } } catch (e) {}
++  function activate() {
++    if (!window.DshNative || typeof window.DshNative.getUiMode !== 'function') return;
++    try { console.log('[android-chrome] activate innerWidth=' + window.innerWidth + ' dpr=' + window.devicePixelRatio + ' bridge=' + !!window.DshNative); } catch (e) {}
++    var BUTTONS = [
++      { id: 'pick', label: '选择器', action: 'chromePick', width: 44, right: 195 },
++      { id: 'refresh', label: '刷新', action: 'chromeRefresh', width: 40, right: 152 },
++      { id: 'restart', label: '重启', action: 'chromeRestart', width: 40, right: 109 },
++      { id: 'minimize', label: '缩小', action: 'chromeMinimize', width: 40, right: 66 },
++      { id: 'exit', label: '退出全屏', action: 'chromeExitFullscreen', width: 58, right: 6 },
++    ];
++    function install() {
++      if (!window.DshNative || typeof window.DshNative.getUiMode !== 'function') {
++        return function () {};
++      }
++      var style = document.createElement('style');
++      style.dataset.plugin = 'android-desktop-chrome';
++      style.textContent = [
++        '.dsh-android-chrome-btn {',
++        '  position: fixed; top: 6px; height: 38px; z-index: 2147483000;',
++        '  display: none; align-items: center; justify-content: center;',
++        '  border: 0; border-radius: 16px; padding: 0; margin: 0;',
++        '  background: rgba(19, 27, 36, 0.82); color: #E6EDF3;',
++        '  font-size: 11px; line-height: 1; font-family: inherit;',
++        '  touch-action: none; user-select: none; -webkit-user-select: none;',
++        '  -webkit-tap-highlight-color: transparent;',
++        '}',
++        '.dsh-android-chrome-btn[data-active] {',
++        '  background: rgba(37, 99, 235, 0.94); color: #fff;',
++        '}',
++        '.dsh-element-picker-hl {',
++        '  position: fixed; z-index: 2147483002; pointer-events: none;',
++        '  display: none; box-sizing: border-box; border-radius: 3px;',
++        '  border: 2px solid #3b82f6; background: rgba(59, 130, 246, 0.16);',
++        '}',
++        '.dsh-element-picker-hl[data-selected] {',
++        '  border-color: #22d3ee; background: rgba(34, 211, 238, 0.18);',
++        '  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.28);',
++        '}',
++        '.dsh-element-picker-hint {',
++        '  position: fixed; z-index: 2147483003; left: 50%;',
++        '  bottom: calc(14px + env(safe-area-inset-bottom, 0px));',
++        '  transform: translateX(-50%); display: none; align-items: center;',
++        '  gap: 6px; max-width: calc(100vw - 24px); box-sizing: border-box;',
++        '  padding: 8px 10px; border-radius: 16px;',
++        '  background: rgba(19, 27, 36, 0.94); color: #E6EDF3;',
++        '  font-size: 12px; line-height: 1.4; font-family: inherit;',
++        '  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);',
++        '}',
++        '.dsh-element-picker-hint span {',
++        '  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
++        '}',
++        '.dsh-element-picker-hint button {',
++        '  flex: none; border: 0; border-radius: 10px; padding: 6px 8px;',
++        '  background: rgba(255, 255, 255, 0.14); color: inherit;',
++        '  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;',
++        '}',
++        '.dsh-element-picker-hint button[data-primary] {',
++        '  background: #2563EB; color: #fff;',
++        '}',
++        'html[data-dsh-android-fullscreen] [data-dsh-android-shell],',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] {',
++        '  top: var(--dsh-android-top, 0px) !important;',
++        '  height: calc(100% - var(--dsh-android-top, 0px)) !important;',
++        '}',
++        'html[data-dsh-android-fullscreen] .dsh-xc-ham {',
++        '  top: calc(var(--dsh-android-top, 0px) + 10px + env(safe-area-inset-top, 0px)) !important;',
++        '}',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [data-global-panel],',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [class*="_mainPanel"] {',
++        '  padding-top: 1px !important;',
++        '}',
++      ].join('\n');
++      document.head.appendChild(style);
++
++      var buttons = [];
++      var pickBtn = null;
++      var movedFlag = false;
++      var currentInset = 0;
++      var wasFull = false;
++
++      function clamp(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
++
++      function resetPositions() {
++        buttons.forEach(function (b) {
++          b.el.style.left = 'auto';
++          b.el.style.right = b.cfg.right + 'px';
++          b.el.style.top = '6px';
++        });
++      }
++
++      function attachDrag(b) {
++        var el = b.el;
++        var drag = null;
++        el.addEventListener('pointerdown', function (event) {
++          if (event.button !== 0 && event.pointerType === 'mouse') return;
++          var rect = el.getBoundingClientRect();
++          drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top, moved: false, x0: event.clientX, y0: event.clientY };
++          movedFlag = false;
++          try { el.setPointerCapture(event.pointerId); } catch (e) {}
++          event.preventDefault();
++        });
++        el.addEventListener('pointermove', function (event) {
++          if (!drag || drag.id !== event.pointerId) return;
++          if (!drag.moved && Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < 4) return;
++          drag.moved = true;
++          movedFlag = true;
++          var w = el.offsetWidth;
++          var h = el.offsetHeight;
++          var x = clamp(event.clientX - drag.dx, 0, Math.max(0, window.innerWidth - w));
++          var y = clamp(event.clientY - drag.dy, 0, Math.max(0, window.innerHeight - h));
++          el.style.left = x + 'px';
++          el.style.top = y + 'px';
++          el.style.right = 'auto';
++        });
++        el.addEventListener('pointerup', function (event) {
++          if (!drag || drag.id !== event.pointerId) return;
++          var moved = drag.moved;
++          drag = null;
++          try { el.releasePointerCapture(event.pointerId); } catch (e) {}
++          if (!moved) {
++            movedFlag = false;
++            if (typeof b.cfg.onClick === 'function') {
++              try { b.cfg.onClick(); } catch (e) {}
++            } else {
++              try { window.DshNative[b.cfg.action](); } catch (e) {}
++            }
++          }
++          setTimeout(function () { movedFlag = false; }, 0);
++        });
++        el.addEventListener('pointercancel', function () { drag = null; });
++        el.addEventListener('click', function (event) {
++          if (movedFlag || drag) event.preventDefault();
++        });
++      }
++
++      BUTTONS.forEach(function (cfg) {
++        if (cfg.id === 'pick') cfg.onClick = togglePick;
++        var el = document.createElement('button');
++        el.type = 'button';
++        el.textContent = cfg.label;
++        el.className = 'dsh-android-chrome-btn';
++        el.dataset.action = cfg.id;
++        el.style.width = cfg.width + 'px';
++        el.style.right = cfg.right + 'px';
++        el.style.display = 'none';
++        document.body.appendChild(el);
++        var b = { el: el, cfg: cfg };
++        attachDrag(b);
++        buttons.push(b);
++        if (cfg.id === 'pick') pickBtn = b;
++      });
++
++      /* ---- element picker (ANDROID_CHROME_PICKER): tap a page element, highlight the selection, then insert on confirm ---- */
++      var picker = { active: false, selected: null, selectedInfo: null, clickTarget: null, menuTarget: null, executing: false, tracking: null, toastTimer: 0, graceUntil: 0, detachTimer: 0 };
++      var pickHl = document.createElement('div');
++      pickHl.className = 'dsh-element-picker-hl';
++      pickHl.setAttribute('data-dsh-picker-ui', '');
++      pickHl.setAttribute('aria-hidden', 'true');
++      document.body.appendChild(pickHl);
++      var pickHint = document.createElement('div');
++      pickHint.className = 'dsh-element-picker-hint';
++      pickHint.setAttribute('data-dsh-picker-ui', '');
++      pickHint.setAttribute('role', 'status');
++      var pickHintText = document.createElement('span');
++      pickHintText.textContent = '点选页面元素，添加到对话';
++      var pickHintClick = document.createElement('button');
++      pickHintClick.type = 'button';
++      pickHintClick.textContent = '点击';
++      pickHintClick.style.display = 'none';
++      pickHintClick.addEventListener('click', function (event) {
++        event.preventDefault();
++        event.stopPropagation();
++        performPickAction('click');
++      });
++      var pickHintMenu = document.createElement('button');
++      pickHintMenu.type = 'button';
++      pickHintMenu.textContent = '右键';
++      pickHintMenu.style.display = 'none';
++      pickHintMenu.addEventListener('click', function (event) {
++        event.preventDefault();
++        event.stopPropagation();
++        performPickAction('menu');
++      });
++      var pickHintReselect = document.createElement('button');
++      pickHintReselect.type = 'button';
++      pickHintReselect.textContent = '重选';
++      pickHintReselect.style.display = 'none';
++      pickHintReselect.addEventListener('click', function (event) {
++        event.preventDefault();
++        event.stopPropagation();
++        clearPickSelection();
++      });
++      var pickHintCancel = document.createElement('button');
++      pickHintCancel.type = 'button';
++      pickHintCancel.textContent = '取消';
++      pickHintCancel.addEventListener('click', function (event) {
++        event.preventDefault();
++        event.stopPropagation();
++        stopPick(0);
++      });
++      var pickHintAdd = document.createElement('button');
++      pickHintAdd.type = 'button';
++      pickHintAdd.textContent = '添加到对话';
++      pickHintAdd.setAttribute('data-primary', '');
++      pickHintAdd.style.display = 'none';
++      pickHintAdd.addEventListener('click', function (event) {
++        event.preventDefault();
++        event.stopPropagation();
++        confirmElement();
++      });
++      pickHint.appendChild(pickHintText);
++      pickHint.appendChild(pickHintClick);
++      pickHint.appendChild(pickHintMenu);
++      pickHint.appendChild(pickHintReselect);
++      pickHint.appendChild(pickHintCancel);
++      pickHint.appendChild(pickHintAdd);
++      document.body.appendChild(pickHint);
++
++      function isPickerUi(target) {
++        return !!(target && target.closest && target.closest('[data-dsh-picker-ui], .dsh-android-chrome-btn'));
++      }
++
++      function pickerTargetAt(x, y) {
++        var el = document.elementFromPoint(x, y);
++        if (!el || el === document.documentElement) return null;
++        if (isPickerUi(el)) return null;
++        return el;
++      }
++
++      function showPickHighlight(el) {
++        if (!el) { pickHl.style.display = 'none'; pickHl.removeAttribute('data-selected'); return; }
++        var r = el.getBoundingClientRect();
++        if (r.width <= 0 && r.height <= 0) { pickHl.style.display = 'none'; pickHl.removeAttribute('data-selected'); return; }
++        pickHl.style.display = 'block';
++        if (picker.selected === el) pickHl.setAttribute('data-selected', '');
++        else pickHl.removeAttribute('data-selected');
++        pickHl.style.left = r.left + 'px';
++        pickHl.style.top = r.top + 'px';
++        pickHl.style.width = Math.max(0, r.width) + 'px';
++        pickHl.style.height = Math.max(0, r.height) + 'px';
++      }
++
++      function updateSelectedHighlight() {
++        if (!picker.selected) return;
++        showPickHighlight(picker.selected);
++      }
++
++      function onPickScroll() {
++        if (!picker.active || !picker.selected) return;
++        updateSelectedHighlight();
++      }
++
++      function reactPropsOf(el) {
++        if (!el) return null;
++        try {
++          var keys = Object.keys(el);
++          for (var i = 0; i < keys.length; i++) {
++            if (keys[i].indexOf('__reactProps$') === 0) return el[keys[i]] || null;
++          }
++        } catch (e) {}
++        return null;
++      }
++
++      function findClickableTarget(el) {
++        var cur = el;
++        var cursorTarget = null;
++        for (var depth = 0; cur && cur.nodeType === 1 && depth < 8; depth++, cur = cur.parentElement) {
++          var tag = cur.tagName;
++          var role = '';
++          var props = reactPropsOf(cur);
++          try { role = cur.getAttribute('role') || ''; } catch (e) { role = ''; }
++          if (!cursorTarget) {
++            try { if (window.getComputedStyle(cur).cursor === 'pointer') cursorTarget = cur; } catch (e) {}
++          }
++          if (props && (props.onClick || props.onClickCapture || props.onPointerDown || props.onPointerDownCapture || props.onMouseDown || props.onMouseDownCapture || props.onPointerUp || props.onMouseUp)) return cur;
++          if (tag === 'BUTTON' && !cur.disabled) return cur;
++          if (tag === 'INPUT' && !cur.disabled) return cur;
++          if (tag === 'SELECT' && !cur.disabled) return cur;
++          if (tag === 'TEXTAREA' && !cur.disabled) return cur;
++          if (tag === 'SUMMARY' || tag === 'LABEL') return cur;
++          if (tag === 'A' && cur.hasAttribute('href')) return cur;
++          if (/^(button|link|menuitem|tab|option|checkbox|radio|switch|combobox|treeitem)$/.test(role)) return cur;
++          if (cur.hasAttribute && (cur.hasAttribute('aria-haspopup') || cur.hasAttribute('onclick'))) return cur;
++        }
++        return cursorTarget;
++      }
++
++      function findMenuTarget(el) {
++        var cur = el;
++        for (var depth = 0; cur && cur.nodeType === 1 && depth < 8; depth++, cur = cur.parentElement) {
++          var props = reactPropsOf(cur);
++          if (props && (props.onContextMenu || props.onContextMenuCapture)) return cur;
++          if (cur.hasAttribute && cur.hasAttribute('oncontextmenu')) return cur;
++        }
++        return null;
++      }
++
++      function simulatePickClick(target, x, y) {
++        var pointerInit = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons: 1, pointerId: 1, pointerType: 'mouse', isPrimary: true };
++        try { target.dispatchEvent(new PointerEvent('pointerdown', pointerInit)); } catch (e) {}
++        try { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons: 1, detail: 1 })); } catch (e) {}
++        try { target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true })); } catch (e) {}
++        try { target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons: 0, detail: 1 })); } catch (e) {}
++        try {
++          if (typeof target.click === 'function') target.click();
++          else target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons: 0, detail: 1 }));
++        } catch (e) {}
++      }
++
++      function simulatePickMenu(el, x, y) {
++        try {
++          el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y, button: 2, buttons: 2, detail: 0 }));
++        } catch (e) {}
++      }
++
++      function performPickAction(kind) {
++        var el = picker.selected;
++        if (!el) return;
++        if (kind === 'click' && !picker.clickTarget) return;
++        if (kind === 'menu' && !picker.menuTarget) return;
++        var target = kind === 'click' ? picker.clickTarget : el;
++        var rect = el.getBoundingClientRect();
++        var x = Math.round(rect.left + rect.width / 2);
++        var y = Math.round(rect.top + rect.height / 2);
++        picker.executing = true;
++        try {
++          if (kind === 'click') simulatePickClick(target, x, y);
++          else simulatePickMenu(el, x, y);
++        } catch (e) {}
++        picker.executing = false;
++        clearPickSelection();
++      }
++
++      function selectElement(el) {
++        picker.selected = el;
++        picker.selectedInfo = describeElement(el);
++        picker.clickTarget = findClickableTarget(el);
++        picker.menuTarget = findMenuTarget(el);
++        showPickHighlight(el);
++        window.clearTimeout(picker.toastTimer);
++        pickHintText.textContent = '已选：' + picker.selectedInfo.summary + '（' + picker.selectedInfo.rect.w + '×' + picker.selectedInfo.rect.h + '）';
++        pickHintClick.style.display = picker.clickTarget ? '' : 'none';
++        pickHintMenu.style.display = picker.menuTarget ? '' : 'none';
++        pickHintReselect.style.display = '';
++        pickHintCancel.style.display = '';
++        pickHintAdd.style.display = '';
++        pickHint.style.display = 'flex';
++      }
++
++      function clearPickSelection() {
++        picker.selected = null;
++        picker.selectedInfo = null;
++        picker.clickTarget = null;
++        picker.menuTarget = null;
++        showPickHighlight(null);
++        window.clearTimeout(picker.toastTimer);
++        pickHintText.textContent = '点选页面元素，添加到对话';
++        pickHintClick.style.display = 'none';
++        pickHintMenu.style.display = 'none';
++        pickHintReselect.style.display = 'none';
++        pickHintCancel.style.display = '';
++        pickHintAdd.style.display = 'none';
++        pickHint.style.display = 'flex';
++      }
++
++      function onPickPointerDown(event) {
++        if (!picker.active || picker.executing) return;
++        if (isPickerUi(event.target)) return;
++        picker.tracking = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
++        // Touch: leave the default alone so a drag can still scroll the page; compatibility
++        // mouse events are blocked by the mousedown/click swallowers below.
++        if (event.pointerType !== 'touch') event.preventDefault();
++        event.stopPropagation();
++        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
++      }
++
++      function onPickPointerMove(event) {
++        if (!picker.active || picker.executing) return;
++        var tr = picker.tracking;
++        if (tr && tr.id === event.pointerId) {
++          if (tr.moved) return;
++          if (Math.abs(event.clientX - tr.x) > 8 || Math.abs(event.clientY - tr.y) > 8) {
++            tr.moved = true;
++            if (!picker.selected) showPickHighlight(null);
++            return;
++          }
++        }
++        if (picker.selected) return;
++        if (isPickerUi(event.target)) { showPickHighlight(null); return; }
++        showPickHighlight(pickerTargetAt(event.clientX, event.clientY));
++      }
++
++      function onPickPointerUp(event) {
++        if (!picker.active || picker.executing) return;
++        if (isPickerUi(event.target)) return;
++        var tr = picker.tracking;
++        picker.tracking = null;
++        event.preventDefault();
++        event.stopPropagation();
++        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
++        if (!tr || tr.id !== event.pointerId || tr.moved) return;
++        var el = pickerTargetAt(event.clientX, event.clientY) || pickerTargetAt(tr.x, tr.y);
++        if (!el) return;
++        selectElement(el);
++      }
++
++      function onPickPointerCancel(event) {
++        if (!picker.active || picker.executing) return;
++        if (picker.tracking && picker.tracking.id === event.pointerId) picker.tracking = null;
++      }
++
++      function onPickSwallow(event) {
++        if (picker.executing) return;
++        if (!picker.active && !(picker.graceUntil && Date.now() < picker.graceUntil)) return;
++        if (isPickerUi(event.target)) return;
++        event.preventDefault();
++        event.stopPropagation();
++        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
++      }
++
++      function onPickTouchBlock(event) {
++        if (!picker.active || picker.executing) return;
++        if (isPickerUi(event.target)) return;
++        event.stopPropagation();
++        if (event.stopImmediatePropagation) event.stopImmediatePropagation();
++      }
++
++      function onPickKeyDown(event) {
++        if (!picker.active || picker.executing) return;
++        var key = event.key || '';
++        if (key === 'Escape' || key === 'Esc' || event.keyCode === 27) {
++          event.preventDefault();
++          event.stopPropagation();
++          stopPick(0);
++        }
++      }
++
++      function attachPickListeners() {
++        document.addEventListener('pointerdown', onPickPointerDown, true);
++        document.addEventListener('pointermove', onPickPointerMove, true);
++        document.addEventListener('pointerup', onPickPointerUp, true);
++        document.addEventListener('pointercancel', onPickPointerCancel, true);
++        document.addEventListener('mousedown', onPickSwallow, true);
++        document.addEventListener('click', onPickSwallow, true);
++        document.addEventListener('touchstart', onPickTouchBlock, true);
++        document.addEventListener('touchend', onPickTouchBlock, true);
++        document.addEventListener('keydown', onPickKeyDown, true);
++        document.addEventListener('scroll', onPickScroll, true);
++        window.addEventListener('resize', onPickScroll);
++      }
++
++      function detachPickListeners() {
++        document.removeEventListener('pointerdown', onPickPointerDown, true);
++        document.removeEventListener('pointermove', onPickPointerMove, true);
++        document.removeEventListener('pointerup', onPickPointerUp, true);
++        document.removeEventListener('pointercancel', onPickPointerCancel, true);
++        document.removeEventListener('mousedown', onPickSwallow, true);
++        document.removeEventListener('click', onPickSwallow, true);
++        document.removeEventListener('touchstart', onPickTouchBlock, true);
++        document.removeEventListener('touchend', onPickTouchBlock, true);
++        document.removeEventListener('keydown', onPickKeyDown, true);
++        document.removeEventListener('scroll', onPickScroll, true);
++        window.removeEventListener('resize', onPickScroll);
++      }
++
++      function togglePick() {
++        if (picker.active) { stopPick(0); return; }
++        picker.active = true;
++        picker.selected = null;
++        picker.selectedInfo = null;
++        picker.clickTarget = null;
++        picker.menuTarget = null;
++        picker.executing = false;
++        picker.tracking = null;
++        picker.graceUntil = 0;
++        window.clearTimeout(picker.detachTimer);
++        window.clearTimeout(picker.toastTimer);
++        clearPickSelection();
++        if (pickBtn && pickBtn.el) pickBtn.el.setAttribute('data-active', '');
++        attachPickListeners();
++      }
++
++      function stopPick(graceMs) {
++        picker.active = false;
++        picker.selected = null;
++        picker.selectedInfo = null;
++        picker.clickTarget = null;
++        picker.menuTarget = null;
++        picker.executing = false;
++        picker.tracking = null;
++        showPickHighlight(null);
++        pickHint.style.display = 'none';
++        pickHintClick.style.display = 'none';
++        pickHintMenu.style.display = 'none';
++        pickHintReselect.style.display = 'none';
++        pickHintAdd.style.display = 'none';
++        if (pickBtn && pickBtn.el) pickBtn.el.removeAttribute('data-active');
++        window.clearTimeout(picker.detachTimer);
++        picker.detachTimer = 0;
++        if (graceMs > 0) {
++          // Keep swallowing the rest of the tap that selected the element (compatibility
++          // mousedown / click arrive after pointerup), then detach.
++          picker.graceUntil = Date.now() + graceMs;
++          picker.detachTimer = window.setTimeout(function () {
++            picker.graceUntil = 0;
++            picker.detachTimer = 0;
++            detachPickListeners();
++          }, graceMs);
++        } else {
++          picker.graceUntil = 0;
++          detachPickListeners();
++        }
++      }
++
++      function pickToast(message, ms) {
++        window.clearTimeout(picker.toastTimer);
++        pickHintText.textContent = message;
++        pickHintClick.style.display = 'none';
++        pickHintMenu.style.display = 'none';
++        pickHintReselect.style.display = 'none';
++        pickHintCancel.style.display = 'none';
++        pickHintAdd.style.display = 'none';
++        pickHint.style.display = 'flex';
++        picker.toastTimer = window.setTimeout(function () {
++          pickHint.style.display = 'none';
++        }, ms || 1800);
++      }
++
++      function cssEscapeIdent(value) {
++        if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(value);
++        return String(value).replace(/[^a-zA-Z0-9_-]/g, function (c) { return '\\' + c; });
++      }
++
++      function selectorFor(el) {
++        if (!el || el.nodeType !== 1) return '';
++        var parts = [];
++        var cur = el;
++        var depth = 0;
++        while (cur && cur.nodeType === 1 && cur !== document.documentElement && depth < 6) {
++          var tag = cur.tagName.toLowerCase();
++          if (cur.id) {
++            parts.unshift('#' + cssEscapeIdent(cur.id));
++            break;
++          }
++          var part = tag;
++          var cls = '';
++          if (typeof cur.className === 'string') cls = cur.className;
++          else if (cur.getAttribute) cls = cur.getAttribute('class') || '';
++          cls = cls.trim();
++          if (cls) {
++            var names = cls.split(/\s+/).slice(0, 2);
++            part += '.' + names.map(cssEscapeIdent).join('.');
++          }
++          var parent = cur.parentElement;
++          if (parent) {
++            var same = 0;
++            var index = 0;
++            for (var i = 0; i < parent.children.length; i++) {
++              if (parent.children[i].tagName === cur.tagName) {
++                same++;
++                if (parent.children[i] === cur) index = same;
++              }
++            }
++            if (same > 1) part += ':nth-of-type(' + index + ')';
++          }
++          parts.unshift(part);
++          cur = parent;
++          depth++;
++        }
++        return parts.join(' > ');
++      }
++
++      function describeElement(el) {
++        var rect = el.getBoundingClientRect();
++        var tag = el.tagName.toLowerCase();
++        var html = '';
++        try { html = el.cloneNode(false).outerHTML || ''; } catch (e) { html = '<' + tag + '>'; }
++        html = html.replace(/\s+/g, ' ').trim();
++        if (html.length > 320) html = html.slice(0, 317) + '...';
++        var text = '';
++        try { text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (e) { text = ''; }
++        if (text.length > 120) text = text.slice(0, 120) + '…';
++        var value = '';
++        try {
++          if (el.value !== undefined && typeof el.value === 'string') value = el.value.replace(/\s+/g, ' ').trim();
++        } catch (e) { value = ''; }
++        if (value.length > 80) value = value.slice(0, 80) + '…';
++        return {
++          tag: tag,
++          html: html,
++          text: text,
++          value: value,
++          selector: selectorFor(el),
++          rect: { x: Math.round(rect.left), y: Math.round(rect.top), w: Math.round(rect.width), h: Math.round(rect.height) },
++          summary: '<' + tag + '>' + (text ? ' "' + text.slice(0, 24) + '"' : ''),
++        };
++      }
++
++      function elementPayload(info) {
++        var payload = {
++          kind: 'dsh-selected-element',
++          pickedAt: new Date().toISOString(),
++          page: {
++            url: location.href,
++            title: document.title,
++            viewport: { width: window.innerWidth, height: window.innerHeight },
++            devicePixelRatio: window.devicePixelRatio || 1,
++          },
++          element: {
++            tag: info.tag,
++            selector: info.selector,
++            html: info.html,
++            text: info.text,
++            rect: { x: info.rect.x, y: info.rect.y, width: info.rect.w, height: info.rect.h },
++          },
++        };
++        if (info.value) payload.element.value = info.value;
++        return payload;
++      }
++
++      function elementKindCode(tag) {
++        var t = String(tag || '').toLowerCase();
++        var codes = {
++          a: 'lnk', button: 'btn', input: 'inp', select: 'sel', textarea: 'txt', label: 'lbl',
++          option: 'opt', img: 'img', svg: 'svg', video: 'vid', audio: 'aud', canvas: 'cvs',
++          form: 'frm', table: 'tbl', tr: 'row', td: 'cel', th: 'cel', ul: 'lst', ol: 'lst', li: 'itm',
++          nav: 'nav', header: 'hdr', footer: 'ftr', main: 'man', section: 'sec', article: 'art',
++          aside: 'sid', div: 'box', span: 'txt', p: 'txt', h1: 'hd1', h2: 'hd2', h3: 'hd3',
++          h4: 'hd4', h5: 'hd5', h6: 'hd6', dialog: 'dlg', menu: 'mnu', summary: 'sum',
++          details: 'det', fieldset: 'fld', legend: 'lgn', iframe: 'ifr', pre: 'pre', code: 'cod',
++          blockquote: 'bqt', body: 'doc', html: 'doc'
++        };
++        return codes[t] || (t ? ('x' + t).slice(0, 3) : 'elx');
++      }
++
++      function elementShortHash(text) {
++        var h = 2166136261;
++        for (var i = 0; i < text.length; i++) {
++          h ^= text.charCodeAt(i);
++          h = Math.imul(h, 16777619);
++        }
++        var hex = ('00000000' + (h >>> 0).toString(16)).slice(-8);
++        return hex.slice(0, 4);
++      }
++
++      function elementLabel(info) {
++        var hash = elementShortHash([info.selector || '', info.text || '', info.html || ''].join('|'));
++        return '元素 ' + elementKindCode(info.tag) + '·' + hash;
++      }
++
++      function elementToken(label, payload) {
++        var json = JSON.stringify(payload);
++        var encoded = json.replace(/[%\s\u0000-\u001f\u007f]/g, function (c) { return encodeURIComponent(c); })
++          .replace(/\(/g, '%28').replace(/\)/g, '%29');
++        return '@[' + label + '](dsh-element:' + encoded + ')';
++      }
++
++      function findComposer() {
++        var list = document.querySelectorAll('[data-composer-input]');
++        var best = null;
++        var bestArea = 0;
++        for (var i = 0; i < list.length; i++) {
++          var el = list[i];
++          if (el.getAttribute('contenteditable') !== 'true') continue;
++          var r = el.getBoundingClientRect();
++          if (r.width < 2 || r.height < 2) continue;
++          if (r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth) continue;
++          var cs = window.getComputedStyle(el);
++          if (cs.display === 'none' || cs.visibility === 'hidden') continue;
++          var area = r.width * r.height;
++          if (area > bestArea) { bestArea = area; best = el; }
++        }
++        return best;
++      }
++
++      function copyTextFallback(text) {
++        try {
++          var ta = document.createElement('textarea');
++          ta.value = text;
++          ta.setAttribute('readonly', '');
++          ta.style.position = 'fixed';
++          ta.style.left = '-9999px';
++          ta.style.top = '0';
++          document.body.appendChild(ta);
++          ta.focus();
++          ta.select();
++          var ok = document.execCommand('copy');
++          document.body.removeChild(ta);
++          return ok;
++        } catch (e) { return false; }
++      }
++
++      function copyToClipboard(text) {
++        try {
++          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
++            navigator.clipboard.writeText(text).catch(function () { copyTextFallback(text); });
++            return true;
++          }
++        } catch (e) {}
++        return copyTextFallback(text);
++      }
++
++      function insertElementReference(composer, token, label) {
++        var editor = composer && composer.__lexicalEditor;
++        if (!editor || typeof editor.update !== 'function' || !editor._nodes) return false;
++        try {
++          var refEntry = editor._nodes.get('reference-chip');
++          var textEntry = editor._nodes.get('text');
++          var paraEntry = editor._nodes.get('paragraph');
++          if (!refEntry || !textEntry || !paraEntry) return false;
++          var RefNode = refEntry.klass;
++          var TextNode = textEntry.klass;
++          var ParaNode = paraEntry.klass;
++          editor.update(function () {
++            var pending = editor._pendingEditorState || editor._editorState;
++            var root = pending && pending._nodeMap ? pending._nodeMap.get('root') : null;
++            if (!root) throw new Error('lexical root missing');
++            var last = root.getLastChild();
++            if (!last || last.getType() !== 'paragraph') {
++              var paragraph = new ParaNode();
++              root.append(paragraph);
++              last = paragraph;
++            }
++            var prev = '';
++            try { prev = last.getTextContent(); } catch (e) { prev = ''; }
++            if (prev !== '' && !/\s$/.test(prev)) last.append(new TextNode(' '));
++            last.append(new RefNode({ source: 'element', ref: token, label: label, clipboardText: token }));
++            last.append(new TextNode(' '));
++            root.selectEnd();
++          }, { discrete: true });
++          return true;
++        } catch (e) { return false; }
++      }
++
++      function confirmElement() {
++        var el = picker.selected;
++        if (!el) return;
++        var info = describeElement(el);
++        var label = elementLabel(info);
++        var token = elementToken(label, elementPayload(info));
++        stopPick(0);
++        var composer = findComposer();
++        if (!composer || !insertElementReference(composer, token, label)) {
++          copyToClipboard(token);
++          pickToast('未能添加元素引用，已复制到剪贴板', 2400);
++          return;
++        }
++        try { composer.focus({ preventScroll: true }); } catch (e) {}
++        pickToast('已添加元素引用：' + label, 2200);
++      }
++
++      function shiftShell(full, inset) {
++        var root = document.getElementById('root');
++        if (!root) return;
++        var children = root.children;
++        for (var i = 0; i < children.length; i++) {
++          var el = children[i];
++          if (window.getComputedStyle(el).position === 'fixed') {
++            el.setAttribute('data-dsh-android-shell', '');
++          }
++        }
++      }
++
++      function sync() {
++        if (!window.DshNative) return;
++        var mode = 'float';
++        try { mode = window.DshNative.getUiMode(); } catch (e) { mode = 'float'; }
++        var insetDevice = 0;
++        try { insetDevice = Number(window.DshNative.getTopInset()) || 0; } catch (e) { insetDevice = 0; }
++        var dpr = window.devicePixelRatio || 1;
++        var inset = insetDevice / dpr;
++        var full = mode === 'fullscreen' && insetDevice > 0;
++        if (full !== wasFull) {
++          try { var b2 = window.DshNative; if (b2.chromeDebug) b2.chromeDebug('js sync full=' + full + ' mode=' + mode + ' insetDevice=' + insetDevice + ' dpr=' + dpr + ' innerWidth=' + window.innerWidth); } catch (e) {}
++        }
++        currentInset = inset;
++        if (full && !wasFull) resetPositions();
++        wasFull = full;
++        for (var i = 0; i < buttons.length; i++) {
++          buttons[i].el.style.display = full ? 'flex' : 'none';
++        }
++        if (!full && picker.active) stopPick(0);
++        var rootEl = document.documentElement;
++        if (full) {
++          rootEl.setAttribute('data-dsh-android-fullscreen', '');
++          rootEl.style.setProperty('--dsh-android-top', inset + 'px');
++        } else {
++          rootEl.removeAttribute('data-dsh-android-fullscreen');
++          rootEl.style.setProperty('--dsh-android-top', '0px');
++        }
++        shiftShell(full, inset);
++      }
++
++      var timer = 0;
++      window.addEventListener('resize', sync);
++      document.addEventListener('visibilitychange', sync);
++      var api = { sync: sync };
++      window.__dshAndroidChrome = api;
++      sync();
++
++      function dispose() {
++        window.clearInterval(timer);
++        document.removeEventListener('visibilitychange', sync);
++        stopPick(0);
++        window.clearTimeout(picker.detachTimer);
++        window.clearTimeout(picker.toastTimer);
++        if (pickHl.parentNode) pickHl.parentNode.removeChild(pickHl);
++        if (pickHint.parentNode) pickHint.parentNode.removeChild(pickHint);
++        buttons.forEach(function (b) { if (b.el.parentNode) b.el.parentNode.removeChild(b.el); });
++        var root = document.getElementById('root');
++        if (root) {
++          for (var i = 0; i < root.children.length; i++) {
++            var el = root.children[i];
++            if (el.__dshAndroidPrev) {
++              el.style.top = el.__dshAndroidPrev.top;
++              el.style.height = el.__dshAndroidPrev.height;
++              delete el.__dshAndroidPrev;
++            }
++          }
++        }
++        if (window.__dshAndroidChrome === api) window.__dshAndroidChrome = null;
++        if (style.parentNode) style.parentNode.removeChild(style);
++      }
++      return dispose;
++    }
++
++
++    var dispose = install();
++    window.__dshAndroidChromeMobile = { dispose: dispose };
++  }
++  if (document.body) activate();
++  else document.addEventListener('DOMContentLoaded', activate, { once: true });
++})();
