@@ -38,7 +38,7 @@
      "  /* ---- \u5E95\u90E8\u5B89\u5168\u533A\uFF08home indicator\uFF09---- */",
      '  [data-mobile-nav="frame"] .uV2eYG_root {',
      "    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;",
-@@ -3041,10 +3072,925 @@
+@@ -3041,10 +3072,944 @@
          } catch {
          }
        }
@@ -199,9 +199,13 @@
 +        'html[data-dsh-android-fullscreen] .dsh-xc-ham {',
 +        '  top: calc(var(--dsh-android-top, 0px) + 10px + env(safe-area-inset-top, 0px)) !important;',
 +        '}',
-+        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [data-global-panel]:not(:has([class*="_pageBarWorkspace"])),',
-+        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [class*="_mainPanel"]:not(:has([class*="_pageBarWorkspace"])) {',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [data-global-panel],',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [class*="_mainPanel"] {',
 +        '  padding-top: 1px !important;',
++        '}',
++        'html[data-dsh-android-fullscreen][data-dsh-android-plugin-page] [data-mobile-nav="frame"] [data-global-panel],',
++        'html[data-dsh-android-fullscreen][data-dsh-android-plugin-page] [data-mobile-nav="frame"] [class*="_mainPanel"] {',
++        '  padding-top: 28px !important;',
 +        '}',
 +      ].join('\n');
 +      document.head.appendChild(style);
@@ -895,6 +899,18 @@
 +        }
 +      }
 +
++      function syncPluginPage(rootEl) {
++        var on = false;
++        try {
++          var bars = document.querySelectorAll('[class*="_pageBarWorkspace"]');
++          for (var i = 0; i < bars.length; i++) {
++            if (bars[i].getClientRects().length > 0) { on = true; break; }
++          }
++        } catch (e) {}
++        if (on) rootEl.setAttribute('data-dsh-android-plugin-page', '');
++        else rootEl.removeAttribute('data-dsh-android-plugin-page');
++      }
++
 +      function sync() {
 +        if (!window.DshNative) return;
 +        var mode = 'float';
@@ -923,11 +939,14 @@
 +          rootEl.style.setProperty('--dsh-android-top', '0px');
 +        }
 +        shiftShell(full, inset);
++        syncPluginPage(rootEl);
 +      }
 +
 +      var timer = 0;
 +      window.addEventListener('resize', sync);
 +      document.addEventListener('visibilitychange', sync);
++      document.addEventListener('click', function () { setTimeout(sync, 250); setTimeout(sync, 800); }, true);
++      window.addEventListener('popstate', function () { setTimeout(sync, 250); });
 +      var api = { sync: sync };
 +      window.__dshAndroidChrome = api;
 +      sync();
