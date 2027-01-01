@@ -199,8 +199,8 @@
 +        'html[data-dsh-android-fullscreen] .dsh-xc-ham {',
 +        '  top: calc(var(--dsh-android-top, 0px) + 10px + env(safe-area-inset-top, 0px)) !important;',
 +        '}',
-+        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [data-global-panel],',
-+        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [class*="_mainPanel"] {',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [data-global-panel]:not(:has([class*="_pageBarWorkspace"])),',
++        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [class*="_mainPanel"]:not(:has([class*="_pageBarWorkspace"])) {',
 +        '  padding-top: 1px !important;',
 +        '}',
 +      ].join('\n');
