@@ -21,6 +21,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
+import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -623,8 +624,8 @@ public class DshFloatService extends Service {
                             float dy = event.getRawY() - downY;
                             if (!moved && (Math.abs(dx) > touchSlop || Math.abs(dy) > touchSlop)) moved = true;
                             if (moved && bubbleParams != null) {
-                                int sw = getResources().getDisplayMetrics().widthPixels;
-                                int sh = getResources().getDisplayMetrics().heightPixels;
+                                int sw = Math.max(getResources().getDisplayMetrics().widthPixels, realScreenWidth());
+                                int sh = Math.max(getResources().getDisplayMetrics().heightPixels, realScreenHeight());
                                 bubbleParams.x = Math.max(0, Math.min(startX + (int) dx, sw - bs));
                                 bubbleParams.y = Math.max(0, Math.min(startY + (int) dy, sh - bs));
                                 if (overlayAttached) windowManager.updateViewLayout(windowView, bubbleParams);
@@ -634,7 +635,7 @@ public class DshFloatService extends Service {
                             if (!moved) {
                                 expandBubble();
                             } else if (bubbleParams != null && overlayAttached) {
-                                int sw = getResources().getDisplayMetrics().widthPixels;
+                                int sw = Math.max(getResources().getDisplayMetrics().widthPixels, realScreenWidth());
                                 bubbleParams.x = (bubbleParams.x + bs / 2 < sw / 2) ? dp(4) : (sw - bs - dp(4));
                                 windowManager.updateViewLayout(windowView, bubbleParams);
                             }
@@ -648,8 +649,8 @@ public class DshFloatService extends Service {
             });
         }
 
-        int screenW = getResources().getDisplayMetrics().widthPixels;
-        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int screenW = Math.max(getResources().getDisplayMetrics().widthPixels, realScreenWidth());
+        int screenH = Math.max(getResources().getDisplayMetrics().heightPixels, realScreenHeight());
         WindowManager.LayoutParams bp = new WindowManager.LayoutParams(
                 bs, bs,
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -763,10 +764,31 @@ public class DshFloatService extends Service {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    private int realScreenHeight() {
+        try {
+            DisplayMetrics real = new DisplayMetrics();
+            windowManager.getDefaultDisplay().getRealMetrics(real);
+            if (real.heightPixels > 0) return real.heightPixels;
+        } catch (Throwable ignored) { }
+        return getResources().getDisplayMetrics().heightPixels;
+    }
+
+    private int realScreenWidth() {
+        try {
+            DisplayMetrics real = new DisplayMetrics();
+            windowManager.getDefaultDisplay().getRealMetrics(real);
+            if (real.widthPixels > 0) return real.widthPixels;
+        } catch (Throwable ignored) { }
+        return getResources().getDisplayMetrics().widthPixels;
+    }
+
     private void showFloatWindow() {
         float density = getResources().getDisplayMetrics().density;
-        int screenW = getResources().getDisplayMetrics().widthPixels;
-        int screenH = getResources().getDisplayMetrics().heightPixels;
+        // The service's Resources can be constrained to a compat/freeform
+        // configuration (e.g. half the physical height). Use the real display
+        // for the overlay bounds so the float window can use the full screen.
+        int screenW = Math.max(getResources().getDisplayMetrics().widthPixels, realScreenWidth());
+        int screenH = Math.max(getResources().getDisplayMetrics().heightPixels, realScreenHeight());
 
         FrameLayout root = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable();
@@ -897,8 +919,9 @@ public class DshFloatService extends Service {
         resize.setTextSize(16);
         resize.setGravity(Gravity.BOTTOM | Gravity.END);
         resize.setPadding(0, 0, dp(6), dp(2));
-        FrameLayout.LayoutParams resizeLp = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM | Gravity.END);
+        FrameLayout.LayoutParams resizeLp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END);
         root.addView(resize, resizeLp);
+        resize.bringToFront();
 
         // 键盘弹起时 WebView 会上移覆盖标题栏，标题栏保持在最上层，方便继续拖动/关闭/全屏
         top.bringToFront();
@@ -1031,7 +1054,8 @@ public class DshFloatService extends Service {
                         int w = startW + (int) (event.getRawX() - downX);
                         int h = startH + (int) (event.getRawY() - downY);
                         w = Math.max(dp(280), Math.min(w, screenW - dp(8)));
-                        h = Math.max(dp(260), Math.min(h, screenH - dp(40)));
+                        int maxH = Math.max(dp(260), realScreenHeight() - windowParams.y - dp(8));
+                        h = Math.max(dp(260), Math.min(h, maxH));
                         windowParams.width = w;
                         windowParams.height = h;
                         if (windowView != null) {
