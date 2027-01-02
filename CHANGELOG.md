@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.64
+
+- 去掉 App 原生的 IME bottomMargin 让位，键盘显示时不再与 DSH Web 的 `visualViewport` 让位叠加，解决“唤起输入法后内容再上移一截”。
+- 浮窗/全屏底部的原生容器尺寸在 2.2.62 日志中已确认填满；本版去掉重复的 IME 留白。
+
 ## 2.2.63
 
 - 浮窗/全屏底部 inset 修复落地：只有在 `WindowInsets.isVisible(ime)` 为真时才让出输入法高度；退出浮球、进出全屏时底部 margin 归零并重新请求 insets。

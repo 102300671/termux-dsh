@@ -1042,14 +1042,9 @@ public class DshFloatService extends Service {
                 } else {
                     imeBottomPx = imeVisible ? Math.max(0, imeBottom) : 0;
                 }
-                if (!bubbleMode && webContainer != null) {
-                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webContainer.getLayoutParams();
-                    if (lp != null && lp.bottomMargin != imeBottomPx) {
-                        lp.bottomMargin = imeBottomPx;
-                        webContainer.setLayoutParams(lp);
-                        webContainer.setTranslationY(0);
-                    }
-                }
+                // Keyboard handling is owned by DSH Web (frame height from
+                // visualViewport); adding a native bottom margin here stacks
+                // with that and pushes the composer up twice.
                 if (imeBottomPx == 0) scheduleFocusIdle();
                 else main.removeCallbacks(focusIdle);
                 return insets;
