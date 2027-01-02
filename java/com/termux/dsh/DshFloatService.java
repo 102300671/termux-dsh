@@ -51,6 +51,8 @@ import android.widget.TextView;
 
 import com.norman.webviewup.lib.WebViewUpgrade;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.net.HttpURLConnection;
@@ -116,6 +118,17 @@ public class DshFloatService extends Service {
     };
     private View bubbleTouchLayer;
     private View bubblePlaceholder;
+    private int bubbleSizePx;
+    private float bubbleCropX;
+    private float bubbleCropY;
+    private final Runnable bubbleCropTick = new Runnable() {
+        @Override
+        public void run() {
+            if (destroyed || !bubbleMode) return;
+            refreshBubbleCrop();
+            main.postDelayed(this, 2500L);
+        }
+    };
     private View topBar;
     private View resizeHandle;
     private GradientDrawable normalRootBg;
@@ -585,18 +598,26 @@ public class DshFloatService extends Service {
         });
 
         if (webContainer != null) {
-            FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(contentW, contentH, Gravity.CENTER);
+            FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(contentW, contentH, Gravity.TOP | Gravity.START);
             webContainer.setLayoutParams(wlp);
+            webContainer.setTranslationX(0);
             webContainer.setTranslationY(0);
             webContainer.setPivotX(contentW / 2f);
             webContainer.setPivotY(contentH / 2f);
-            float scale = Math.min(bs / (float) contentW, bs / (float) contentH);
-            webContainer.setScaleX(scale);
-            webContainer.setScaleY(scale);
+            webContainer.setScaleX(1f);
+            webContainer.setScaleY(1f);
+            if (windowView instanceof ViewGroup) ((ViewGroup) windowView).setClipChildren(true);
+            bubbleCropX = 0f;
+            bubbleCropY = Math.max(0f, contentH - bs);
+            webContainer.setTranslationX(-bubbleCropX);
+            webContainer.setTranslationY(-bubbleCropY);
         }
+        bubbleSizePx = bs;
 
         bubblePlaceholder = null;
         refreshBubbleContent();
+        main.removeCallbacks(bubbleCropTick);
+        main.postDelayed(bubbleCropTick, 300L);
 
         if (bubbleTouchLayer == null && windowView instanceof FrameLayout) {
             View touch = new View(this);
@@ -684,10 +705,57 @@ public class DshFloatService extends Service {
         }
     }
 
+    private void refreshBubbleCrop() {
+        if (!bubbleMode || webView == null || !pageLoaded) return;
+        final float density = getResources().getDisplayMetrics().density;
+        int cssSize = Math.max(1, Math.round(bubbleSizePx / density));
+        String js = "(function(){"
+                + "var S=" + cssSize + ";"
+                + "var flow=document.querySelector('[data-chat-flow]');"
+                + "var items=flow?Array.prototype.slice.call(flow.children):[];"
+                + "var pick=null;"
+                + "for(var i=items.length-1;i>=0;i--){var el=items[i];var r=el.getBoundingClientRect();"
+                + "if(r.width<4||r.height<4)continue;"
+                + "if((el.innerText||'').trim().length===0)continue;"
+                + "pick=el;break;}"
+                + "if(!pick)return {ok:false};"
+                + "var r=pick.getBoundingClientRect();var W=window.innerWidth,H=window.innerHeight;"
+                + "var cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;"
+                + "var x=Math.max(0,Math.min(cx-S/2,W-S));"
+                + "var y=Math.max(0,Math.min(cy-S/2,H-S));"
+                + "return {ok:true,x:x,y:y,dpr:window.devicePixelRatio||1};"
+                + "})()";
+        try {
+            webView.evaluateJavascript(js, new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(final String value) {
+                    if (value == null) return;
+                    try {
+                        JSONObject o = new JSONObject(value);
+                        if (!o.optBoolean("ok", false)) return;
+                        final float x = (float) o.optDouble("x", 0) * (float) o.optDouble("dpr", density);
+                        final float y = (float) o.optDouble("y", 0) * (float) o.optDouble("dpr", density);
+                        main.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!bubbleMode || webContainer == null) return;
+                                bubbleCropX = Math.max(0f, x);
+                                bubbleCropY = Math.max(0f, y);
+                                webContainer.setTranslationX(-bubbleCropX);
+                                webContainer.setTranslationY(-bubbleCropY);
+                            }
+                        });
+                    } catch (Throwable ignored) { }
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
+
     /** 从浮球恢复普通浮窗；同一个 WebView 不换窗口。 */
     private void expandBubble() {
         if (!bubbleMode || windowView == null || windowManager == null) return;
         bubbleMode = false;
+        main.removeCallbacks(bubbleCropTick);
         if (bubblePlaceholder != null && windowView instanceof FrameLayout) {
             try { ((FrameLayout) windowView).removeView(bubblePlaceholder); } catch (Throwable ignored) { }
             bubblePlaceholder = null;
@@ -718,6 +786,7 @@ public class DshFloatService extends Service {
             wlp.topMargin = dp(44);
             wlp.bottomMargin = imeBottomPx;
             webContainer.setLayoutParams(wlp);
+            webContainer.setTranslationX(0);
             webContainer.setScaleX(1f);
             webContainer.setScaleY(1f);
             webContainer.setTranslationY(0);
@@ -1202,7 +1271,11 @@ public class DshFloatService extends Service {
                 pageLoaded = true;
                 CookieManager.getInstance().flush();
                 hideStatus();
-                if (bubbleMode) refreshBubbleContent();
+                if (bubbleMode) {
+                    refreshBubbleContent();
+                    main.removeCallbacks(bubbleCropTick);
+                    main.postDelayed(bubbleCropTick, 300L);
+                }
             }
 
             @Override
