@@ -77,7 +77,11 @@ public class FileCacheProvider extends ContentProvider {
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         File f = fileFor(uri);
         if (f == null || !f.isFile()) throw new FileNotFoundException(String.valueOf(uri));
-        return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+        boolean write = mode != null && mode.indexOf('w') >= 0;
+        int flags = write
+                ? ParcelFileDescriptor.MODE_READ_WRITE | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE
+                : ParcelFileDescriptor.MODE_READ_ONLY;
+        return ParcelFileDescriptor.open(f, flags);
     }
 
     @Override

@@ -5,9 +5,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
+import android.provider.MediaStore;
 import android.util.Log;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -30,6 +32,8 @@ public final class FileChooserHelper {
     private static String pendingTitle;
     private static int pendingMode = WebChromeClient.FileChooserParams.MODE_OPEN;
     private static Context pendingContext;
+    private static boolean pendingCapture;
+    private static Uri pendingCaptureUri;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private FileChooserHelper() { }
@@ -42,7 +46,13 @@ public final class FileChooserHelper {
         cancel();
         if (context == null || params == null || callback == null) return false;
         try {
-            pendingIntent = params.createIntent();
+            pendingCapture = params.isCaptureEnabled();
+            pendingCaptureUri = null;
+            if (pendingCapture) {
+                pendingIntent = createCameraIntent(context);
+            } else {
+                pendingIntent = params.createIntent();
+            }
             pendingMode = params.getMode();
             pendingTitle = params.getTitle() != null ? params.getTitle().toString() : null;
             pendingCallback = callback;
@@ -58,12 +68,30 @@ public final class FileChooserHelper {
             pendingTitle = null;
             pendingCallback = null;
             pendingContext = null;
+            pendingCapture = false;
+            pendingCaptureUri = null;
             try { callback.onReceiveValue(null); } catch (Throwable ignored) { }
             return true;
         }
     }
 
+    private static Intent createCameraIntent(Context context) throws Exception {
+        File base = new File(context.getCacheDir(), "webview-upload");
+        File dir = new File(base, UUID.randomUUID().toString().replace("-", ""));
+        if (!dir.mkdirs() && !dir.isDirectory()) throw new IllegalStateException("mkdirs failed");
+        File output = new File(dir, "camera.jpg");
+        if (!output.createNewFile() && !output.isFile()) throw new IllegalStateException("camera file failed");
+        Uri uri = new Uri.Builder().scheme("content").authority(FileCacheProvider.AUTHORITY)
+                .appendPath(dir.getName()).appendPath(output.getName()).build();
+        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+        intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        pendingCaptureUri = uri;
+        return intent;
+    }
+
     static Intent createChooserIntent() {
+        if (pendingCapture && pendingIntent != null) return pendingIntent;
         Intent intent = pendingIntent;
         if (intent == null) {
             intent = new Intent(Intent.ACTION_GET_CONTENT);
@@ -89,6 +117,9 @@ public final class FileChooserHelper {
             } catch (Throwable t) {
                 Log.w(TAG, "parse file chooser result failed", t);
             }
+            if (pendingCaptureUri != null) {
+                uris = new Uri[]{pendingCaptureUri};
+            }
             if ((uris == null || uris.length == 0) && data != null) {
                 try {
                     if (data.getData() != null) uris = new Uri[]{data.getData()};
@@ -109,6 +140,8 @@ public final class FileChooserHelper {
         pendingIntent = null;
         pendingTitle = null;
         pendingContext = null;
+        pendingCapture = false;
+        pendingCaptureUri = null;
 
         if (picked == null || picked.length == 0 || ctx == null) {
             MAIN.post(new Runnable() {
@@ -183,6 +216,8 @@ public final class FileChooserHelper {
         pendingIntent = null;
         pendingTitle = null;
         pendingContext = null;
+        pendingCapture = false;
+        pendingCaptureUri = null;
         if (cb != null) {
             try { cb.onReceiveValue(null); } catch (Throwable ignored) { }
         }
