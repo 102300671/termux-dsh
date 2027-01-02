@@ -4,10 +4,10 @@
 
 Termux:Dsh 是一个 Android 悬浮窗前端：窗口里运行 DeepSeek Harness（DSH）Web，后端复用 Termux 里的 proot Ubuntu 环境，并直接以 Termux 用户身份执行 `dsh web`。同一个窗口可以在**浮窗 / 全屏 / 浮球**之间切换，不需要另起 Activity 或第二个 WebView。
 
-当前版本：**2.2.58**
+当前版本：**2.2.59**
 
 仓库：<https://github.com/102300671/termux-dsh>  
-发布：<https://github.com/102300671/termux-dsh/releases/tag/v2.2.58>
+发布：<https://github.com/102300671/termux-dsh/releases/tag/v2.2.59>
 
 ![Termux:Dsh screenshot](docs/screenshot.png)
 
@@ -71,10 +71,10 @@ export DSH_KEYSTORE="$HOME/termux-dsh-signing/termux-dsh.keystore"
 export DSH_KEYSTORE_PASS='<keystore password>'
 export DSH_KEY_ALIAS=termuxdsh
 export DSH_KEY_PASS='<key password>'
-export VERSION_CODE=62
-export VERSION_NAME=2.2.58
+export VERSION_CODE=63
+export VERSION_NAME=2.2.59
 ./build.sh
-# 输出 dist/TermuxDsh-2.2.58.apk
+# 输出 dist/TermuxDsh-2.2.59.apk
 ```
 
 `ANDROID_JAR`、`LAMBDA_STUBS`、`R8_JAR` 在脚本里有本机默认值，其他环境请显式设置。脚本不会自动生成密钥；请保存好签名密钥，后续升级必须继续使用同一把密钥。
@@ -84,8 +84,8 @@ export VERSION_NAME=2.2.58
 APK **不放在源码树里**，发布时作为 GitHub Release 的附件上传，例如：
 
 ```bash
-gh release create v2.2.58 dist/TermuxDsh-2.2.58.apk \
-  --title "Termux:Dsh 2.2.58" --notes-file CHANGELOG.md
+gh release create v2.2.59 dist/TermuxDsh-2.2.59.apk \
+  --title "Termux:Dsh 2.2.59" --notes-file CHANGELOG.md
 ```
 
 当前仓库未配置 CI；构建机需要 Android SDK、Chrome/WebView 相关依赖和签名密钥。

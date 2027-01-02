@@ -607,8 +607,8 @@ public class DshFloatService extends Service {
             webContainer.setScaleX(1f);
             webContainer.setScaleY(1f);
             if (windowView instanceof ViewGroup) ((ViewGroup) windowView).setClipChildren(true);
-            bubbleCropX = 0f;
-            bubbleCropY = Math.max(0f, contentH - bs);
+            bubbleCropX = Math.max(0f, (contentW - bs) / 2f);
+            bubbleCropY = Math.max(0f, contentH * 0.55f - bs / 2f);
             webContainer.setTranslationX(-bubbleCropX);
             webContainer.setTranslationY(-bubbleCropY);
         }
@@ -723,7 +723,13 @@ public class DshFloatService extends Service {
                 + "if(r.bottom<0||r.top>window.innerHeight)continue;"
                 + "if((el.innerText||'').trim().length===0)continue;"
                 + "pick=el;break;}"
-                + "if(!pick)return {ok:false};"
+                + "if(!pick){var composer=document.querySelector('[contenteditable=\"true\"]');"
+                + "var cr=composer?composer.getBoundingClientRect():null;"
+                + "var W0=window.innerWidth,H0=window.innerHeight;"
+                + "var x0=Math.max(0,Math.min((W0-S)/2,W0-S));"
+                + "var y0=cr?cr.top-1.5*S-S/2:H0*0.55-S/2;"
+                + "y0=Math.max(0,Math.min(y0,H0-S));"
+                + "return {ok:true,x:x0,y:y0,dpr:window.devicePixelRatio||1};}"
                 + "var r=pick.getBoundingClientRect();var W=window.innerWidth,H=window.innerHeight;"
                 + "var top=Math.max(0,r.top),bottom=Math.min(H,r.bottom);"
                 + "var cx=(r.left+r.right)/2,cy=(top+bottom)/2;"
