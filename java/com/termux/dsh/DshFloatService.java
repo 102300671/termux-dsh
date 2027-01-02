@@ -102,6 +102,7 @@ public class DshFloatService extends Service {
     private boolean bubbleMode = false;
     private WindowManager.LayoutParams fullscreenParams;
     private boolean fullscreenMode = false;
+    private boolean initialCacheResetDone = false;
     private BroadcastReceiver homeKeyReceiver;
     private static volatile int fullscreenTopInsetPx = 0;
 
@@ -1325,6 +1326,19 @@ public class DshFloatService extends Service {
                 }
                 Log.i(TAG, "onPageFinished " + url);
                 pageLoaded = true;
+                if (!initialCacheResetDone) {
+                    initialCacheResetDone = true;
+                    try { view.clearCache(true); } catch (Throwable ignored) { }
+                    String reset = "(async function(){try{"
+                            + "if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){"
+                            + "var rs=await navigator.serviceWorker.getRegistrations();"
+                            + "for(var i=0;i<rs.length;i++)await rs[i].unregister();}"
+                            + "if(window.caches&&caches.keys){var ks=await caches.keys();"
+                            + "for(var j=0;j<ks.length;j++)await caches.delete(ks[j]);}"
+                            + "}catch(e){} setTimeout(function(){location.reload();},250);})()";
+                    view.evaluateJavascript(reset, null);
+                    return;
+                }
                 CookieManager.getInstance().flush();
                 hideStatus();
                 if (bubbleMode) {

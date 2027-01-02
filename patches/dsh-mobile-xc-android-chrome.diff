@@ -108,7 +108,7 @@
          installMobileEffect(ctx, "dsh-mobile-xc: focus guard", () => installFocusGuard());
          installMobileEffect(ctx, "dsh-mobile-xc: composer auto-collapse", () => installComposerAutoCollapse());
          installMobileEffect(ctx, "dsh-mobile-xc: keyboard inset", () => installKeyboardInset());
-@@ -3041,10 +3121,1020 @@
+@@ -3041,10 +3121,1025 @@
          } catch {
          }
        }
@@ -270,9 +270,14 @@
 +        'html[data-dsh-android-fullscreen] .dsh-xc-ham {',
 +        '  top: calc(var(--dsh-android-top, 0px) + 10px + env(safe-area-inset-top, 0px)) !important;',
 +        '}',
++        '[data-mobile-nav="frame"] [class*="_centerCol"] {',
++        '  position: relative !important;',
++        '}',
 +        '[data-mobile-nav="frame"] [class*="_mainPanel"] {',
-+        '  height: 100% !important;',
-+        '  flex: 1 1 0 !important;',
++        '  position: absolute !important;',
++        '  inset: 0 !important;',
++        '  height: auto !important;',
++        '  flex: none !important;',
 +        '  box-sizing: border-box !important;',
 +        '}',
 +        'html[data-dsh-android-fullscreen] [data-mobile-nav="frame"] [data-global-panel],',

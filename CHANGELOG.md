@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.77
+
+- 首次加载页面时注销 Service Worker、删除 Cache Storage 和 WebView 缓存后重载一次，保证新的 `dsh-mobile-xc` bundle 真正生效。
+- `mainPanel` 改为绝对定位填满 `centerCol`，修复中心会话容器高度只有 358 CSS 导致输入框上移、底部大块空白。
+- 键盘不再由 App 重复让位；DSH Web 的键盘 frame 脚本在 Termux:Dsh 下停用。
+
 ## 2.2.75
 
 - 修复 DSH 0.4 会话容器高度：`centerCol` 高 578 而 `mainPanel` 只有 358，导致 `scrollBody` 仅 282、输入框上方/下方错位。
