@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.75
+
+- 修复 DSH 0.4 会话容器高度：`centerCol` 高 578 而 `mainPanel` 只有 358，导致 `scrollBody` 仅 282、输入框上方/下方错位。
+- `dsh-mobile-xc` 移动壳样式强制 `mainPanel` 填满 `centerCol`（`height:100%; flex:1 1 0`）。
+- 键盘由 App 原生按窗口与键盘实际重叠量让位，DSH Web 键盘 frame 脚本在 Termux:Dsh 下停用。
+
 ## 2.2.64
 
 - 去掉 App 原生的 IME bottomMargin 让位，键盘显示时不再与 DSH Web 的 `visualViewport` 让位叠加，解决“唤起输入法后内容再上移一截”。

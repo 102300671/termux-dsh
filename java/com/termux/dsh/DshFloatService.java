@@ -763,6 +763,28 @@ public class DshFloatService extends Service {
         } catch (Throwable ignored) { }
     }
 
+    private void forceWebFrameFull() {
+        if (webView == null) return;
+        try {
+            webView.evaluateJavascript("(function(){var r=document.documentElement;"
+                    + "var full=r.hasAttribute('data-dsh-android-fullscreen');"
+                    + "r.style.setProperty('--dsh-xc-frame-h',full?'calc(100% - var(--dsh-android-top, 0px))':'100%','important');"
+                    + "r.style.setProperty('--dsh-xc-frame-top','0px','important');"
+                    + "delete r.dataset.xcKb; delete r.dataset.xcKbPx;"
+                    + "window.dispatchEvent(new Event('resize'));})()", null);
+        } catch (Throwable ignored) { }
+    }
+
+    private void releaseWebFrameOverride() {
+        if (webView == null) return;
+        try {
+            webView.evaluateJavascript("(function(){var r=document.documentElement;"
+                    + "r.style.removeProperty('--dsh-xc-frame-h');"
+                    + "r.style.removeProperty('--dsh-xc-frame-top');"
+                    + "window.dispatchEvent(new Event('resize'));})()", null);
+        } catch (Throwable ignored) { }
+    }
+
     /** 从浮球恢复普通浮窗；同一个 WebView 不换窗口。 */
     private void expandBubble() {
         if (!bubbleMode || windowView == null || windowManager == null) return;
@@ -1045,6 +1067,26 @@ public class DshFloatService extends Service {
                 // Keyboard handling is owned by DSH Web (frame height from
                 // visualViewport); adding a native bottom margin here stacks
                 // with that and pushes the composer up twice.
+                if (imeVisible) {
+                    releaseWebFrameOverride();
+                } else {
+                    forceWebFrameFull();
+                }
+                if (!bubbleMode && webContainer != null) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webContainer.getLayoutParams();
+                    int overlap = 0;
+                    if (imeBottomPx > 0 && windowView != null) {
+                        int[] loc = new int[2];
+                        windowView.getLocationOnScreen(loc);
+                        int winBottom = loc[1] + windowView.getHeight();
+                        int keyboardTop = realScreenHeight() - imeBottomPx;
+                        overlap = Math.max(0, winBottom - keyboardTop);
+                    }
+                    if (lp != null && lp.bottomMargin != overlap) {
+                        lp.bottomMargin = overlap;
+                        webContainer.setLayoutParams(lp);
+                    }
+                }
                 if (imeBottomPx == 0) scheduleFocusIdle();
                 else main.removeCallbacks(focusIdle);
                 return insets;
