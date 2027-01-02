@@ -11,8 +11,8 @@ KEYSTORE="${DSH_KEYSTORE:-../termux-dsh-signing/termux-dsh.keystore}"
 KEY_ALIAS="${DSH_KEY_ALIAS:-termuxdsh}"
 KEYSTORE_PASS="${DSH_KEYSTORE_PASS:?Set DSH_KEYSTORE_PASS to the keystore password}"
 KEY_PASS="${DSH_KEY_PASS:-$KEYSTORE_PASS}"
-VERSION_CODE="${VERSION_CODE:-63}"
-VERSION_NAME="${VERSION_NAME:-2.2.59}"
+VERSION_CODE="${VERSION_CODE:-67}"
+VERSION_NAME="${VERSION_NAME:-2.2.63}"
 
 for f in "$ANDROID_JAR" "$LAMBDA_STUBS" "$R8_JAR" "$KEYSTORE"; do
   if [ ! -f "$f" ]; then

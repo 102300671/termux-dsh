@@ -467,7 +467,7 @@ public class DshFloatService extends Service {
             if (lp != null) {
                 // DSH Web fills the whole screen and draws its own top filler + buttons.
                 lp.topMargin = 0;
-                lp.bottomMargin = imeBottomPx;
+                lp.bottomMargin = 0;
                 webContainer.setLayoutParams(lp);
             }
             webContainer.setTranslationY(0);
@@ -534,7 +534,7 @@ public class DshFloatService extends Service {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webContainer.getLayoutParams();
             if (lp != null) {
                 lp.topMargin = dp(44);
-                lp.bottomMargin = imeBottomPx;
+                lp.bottomMargin = 0;
                 webContainer.setLayoutParams(lp);
             }
             webContainer.setTranslationY(0);
@@ -796,7 +796,7 @@ public class DshFloatService extends Service {
             FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
             wlp.topMargin = dp(44);
-            wlp.bottomMargin = imeBottomPx;
+            wlp.bottomMargin = 0;
             webContainer.setLayoutParams(wlp);
             webContainer.setTranslationX(0);
             webContainer.setScaleX(1f);
@@ -1029,12 +1029,19 @@ public class DshFloatService extends Service {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 int imeBottom;
+                boolean imeVisible;
                 if (Build.VERSION.SDK_INT >= 30) {
                     imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                    imeVisible = insets.isVisible(WindowInsets.Type.ime());
                 } else {
                     imeBottom = insets.getSystemWindowInsetBottom();
+                    imeVisible = imeBottom > 0;
                 }
-                imeBottomPx = Math.max(0, imeBottom);
+                if (bubbleMode) {
+                    imeBottomPx = 0;
+                } else {
+                    imeBottomPx = imeVisible ? Math.max(0, imeBottom) : 0;
+                }
                 if (!bubbleMode && webContainer != null) {
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webContainer.getLayoutParams();
                     if (lp != null && lp.bottomMargin != imeBottomPx) {
