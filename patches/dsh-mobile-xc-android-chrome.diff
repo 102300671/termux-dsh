@@ -38,12 +38,25 @@
      "  /* ---- \u5E95\u90E8\u5B89\u5168\u533A\uFF08home indicator\uFF09---- */",
      '  [data-mobile-nav="frame"] .uV2eYG_root {',
      "    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;",
-@@ -2876,6 +2907,52 @@
+@@ -2876,6 +2907,67 @@
            });
          }
        };
 +      function installAndroidMediaCommands(ctx) {
 +        try {
++          function CameraIcon(props) {
++            var size = (props && props.size) || 14;
++            return react.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
++              react.createElement('path', { d: 'M4 7h3l1.5-2h7L17 7h3v12H4z' }),
++              react.createElement('circle', { cx: 12, cy: 13, r: 3.2 }));
++          }
++          function AlbumIcon(props) {
++            var size = (props && props.size) || 14;
++            return react.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
++              react.createElement('rect', { x: 4, y: 5, width: 16, height: 14, rx: 2 }),
++              react.createElement('circle', { cx: 9, cy: 10, r: 1.5 }),
++              react.createElement('path', { d: 'M4 17l5-4 3 2 3-3 5 4' }));
++          }
 +          function openPicker(camera) {
 +            var input = document.querySelector('input[type="file"]');
 +            if (!input) return;
@@ -71,6 +84,7 @@
 +              var d1 = scope.commandUi.register({
 +                name: 'camera',
 +                label: function () { return '相机'; },
++                icon: CameraIcon,
 +                description: function () { return '拍照并添加为附件'; },
 +                available: function () { return !!document.querySelector('input[type="file"]'); },
 +                ui: { kind: 'action', run: function () { openPicker(true); } }
@@ -78,6 +92,7 @@
 +              var d2 = scope.commandUi.register({
 +                name: 'album',
 +                label: function () { return '相册'; },
++                icon: AlbumIcon,
 +                description: function () { return '从相册选择图片'; },
 +                available: function () { return !!document.querySelector('input[type="file"]'); },
 +                ui: { kind: 'action', run: function () { openPicker(false); } }
@@ -91,7 +106,7 @@
        function apply(ctx) {
          ctx.effect(() => {
            if (typeof localStorage !== "undefined" && localStorage.getItem("dsh-mobile-xc.pwa") === "off") {
-@@ -3022,6 +3099,7 @@
+@@ -3022,6 +3114,7 @@
          installRailPreviewTap(ctx);
          installMobileGesture(ctx, toggleSidebar);
          installMobileEffect(ctx, "dsh-mobile-xc: phone chrome", () => installPhoneChrome());
@@ -99,7 +114,7 @@
          installMobileEffect(ctx, "dsh-mobile-xc: focus guard", () => installFocusGuard());
          installMobileEffect(ctx, "dsh-mobile-xc: composer auto-collapse", () => installComposerAutoCollapse());
          installMobileEffect(ctx, "dsh-mobile-xc: keyboard inset", () => installKeyboardInset());
-@@ -3041,10 +3119,967 @@
+@@ -3041,10 +3134,967 @@
          } catch {
          }
        }
