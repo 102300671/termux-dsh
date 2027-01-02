@@ -1,46 +1,5 @@
 # Changelog
 
-## 2.2.77
-
-- 首次加载页面时注销 Service Worker、删除 Cache Storage 和 WebView 缓存后重载一次，保证新的 `dsh-mobile-xc` bundle 真正生效。
-- `mainPanel` 改为绝对定位填满 `centerCol`，修复中心会话容器高度只有 358 CSS 导致输入框上移、底部大块空白。
-- 键盘不再由 App 重复让位；DSH Web 的键盘 frame 脚本在 Termux:Dsh 下停用。
-
-## 2.2.75
-
-- 修复 DSH 0.4 会话容器高度：`centerCol` 高 578 而 `mainPanel` 只有 358，导致 `scrollBody` 仅 282、输入框上方/下方错位。
-- `dsh-mobile-xc` 移动壳样式强制 `mainPanel` 填满 `centerCol`（`height:100%; flex:1 1 0`）。
-- 键盘由 App 原生按窗口与键盘实际重叠量让位，DSH Web 键盘 frame 脚本在 Termux:Dsh 下停用。
-
-## 2.2.64
-
-- 去掉 App 原生的 IME bottomMargin 让位，键盘显示时不再与 DSH Web 的 `visualViewport` 让位叠加，解决“唤起输入法后内容再上移一截”。
-- 浮窗/全屏底部的原生容器尺寸在 2.2.62 日志中已确认填满；本版去掉重复的 IME 留白。
-
-## 2.2.63
-
-- 浮窗/全屏底部 inset 修复落地：只有在 `WindowInsets.isVisible(ime)` 为真时才让出输入法高度；退出浮球、进出全屏时底部 margin 归零并重新请求 insets。
-- 运行日志确认浮窗 `window=2059、webContainer/WebView=1913、页面 frame=577 CSS`，三者都填满可用高度。
-- 移除诊断日志。
-
-## 2.2.59
-
-- 浮球裁切修复：优先取可见且面积最大的聊天区域，取最后一条可见内容并居中；找不到消息时回退到输入框上方的中心区域。
-- 浮球裁切日志已移除。
-- 相机/相册仍位于 `/` 菜单“添加”分组。
-
-## 2.2.58
-
-- 修复浮球裁切取到隐藏聊天容器、显示左上角的问题：只选择可见且面积最大的 `[data-chat-flow]`，并取其中最后一条可见消息/状态块的中心裁切。
-- 相机/相册入口保持在“添加”分组，随 2.2.57 一起发布。
-
-## 2.2.57
-
-- DSH `/` 指令菜单新增“相机”“相册”，放在“添加”分组下；点击后直接唤起系统相机/相册，选中的图片由 DSH 作为附件处理。
-- App 的 WebView 文件选择器支持 `capture` 请求，走系统相机拍照并用 FileCacheProvider 的临时写权限保存结果。
-- 浮球不再缩放整页，改为按 1:1 裁切并居中显示最近一条消息/状态块（之前回复或停止状态附近）；每 2.5 秒刷新裁切位置。
-- 增加 `patches/dsh-commands-add-media.py`，用于把相机/相册命令放进“添加”分组。
-
 ## 2.2.56
 
 - 浮窗尺寸/最大高度改用真实屏幕 `getRealMetrics()`，修复服务拿到半屏兼容尺寸时浮窗“拉不长”、默认高度只有半屏的问题。

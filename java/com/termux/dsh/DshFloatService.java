@@ -51,8 +51,6 @@ import android.widget.TextView;
 
 import com.norman.webviewup.lib.WebViewUpgrade;
 
-import org.json.JSONObject;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.net.HttpURLConnection;
@@ -102,7 +100,6 @@ public class DshFloatService extends Service {
     private boolean bubbleMode = false;
     private WindowManager.LayoutParams fullscreenParams;
     private boolean fullscreenMode = false;
-    private boolean initialCacheResetDone = false;
     private BroadcastReceiver homeKeyReceiver;
     private static volatile int fullscreenTopInsetPx = 0;
 
@@ -119,17 +116,6 @@ public class DshFloatService extends Service {
     };
     private View bubbleTouchLayer;
     private View bubblePlaceholder;
-    private int bubbleSizePx;
-    private float bubbleCropX;
-    private float bubbleCropY;
-    private final Runnable bubbleCropTick = new Runnable() {
-        @Override
-        public void run() {
-            if (destroyed || !bubbleMode) return;
-            refreshBubbleCrop();
-            main.postDelayed(this, 2500L);
-        }
-    };
     private View topBar;
     private View resizeHandle;
     private GradientDrawable normalRootBg;
@@ -468,7 +454,7 @@ public class DshFloatService extends Service {
             if (lp != null) {
                 // DSH Web fills the whole screen and draws its own top filler + buttons.
                 lp.topMargin = 0;
-                lp.bottomMargin = 0;
+                lp.bottomMargin = imeBottomPx;
                 webContainer.setLayoutParams(lp);
             }
             webContainer.setTranslationY(0);
@@ -535,7 +521,7 @@ public class DshFloatService extends Service {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webContainer.getLayoutParams();
             if (lp != null) {
                 lp.topMargin = dp(44);
-                lp.bottomMargin = 0;
+                lp.bottomMargin = imeBottomPx;
                 webContainer.setLayoutParams(lp);
             }
             webContainer.setTranslationY(0);
@@ -599,26 +585,18 @@ public class DshFloatService extends Service {
         });
 
         if (webContainer != null) {
-            FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(contentW, contentH, Gravity.TOP | Gravity.START);
+            FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(contentW, contentH, Gravity.CENTER);
             webContainer.setLayoutParams(wlp);
-            webContainer.setTranslationX(0);
             webContainer.setTranslationY(0);
             webContainer.setPivotX(contentW / 2f);
             webContainer.setPivotY(contentH / 2f);
-            webContainer.setScaleX(1f);
-            webContainer.setScaleY(1f);
-            if (windowView instanceof ViewGroup) ((ViewGroup) windowView).setClipChildren(true);
-            bubbleCropX = Math.max(0f, (contentW - bs) / 2f);
-            bubbleCropY = Math.max(0f, contentH * 0.55f - bs / 2f);
-            webContainer.setTranslationX(-bubbleCropX);
-            webContainer.setTranslationY(-bubbleCropY);
+            float scale = Math.min(bs / (float) contentW, bs / (float) contentH);
+            webContainer.setScaleX(scale);
+            webContainer.setScaleY(scale);
         }
-        bubbleSizePx = bs;
 
         bubblePlaceholder = null;
         refreshBubbleContent();
-        main.removeCallbacks(bubbleCropTick);
-        main.postDelayed(bubbleCropTick, 300L);
 
         if (bubbleTouchLayer == null && windowView instanceof FrameLayout) {
             View touch = new View(this);
@@ -706,91 +684,10 @@ public class DshFloatService extends Service {
         }
     }
 
-    private void refreshBubbleCrop() {
-        if (!bubbleMode || webView == null || !pageLoaded) return;
-        final float density = getResources().getDisplayMetrics().density;
-        int cssSize = Math.max(1, Math.round(bubbleSizePx / density));
-        String js = "(function(){"
-                + "var S=" + cssSize + ";"
-                + "var flows=document.querySelectorAll('[data-chat-flow]');"
-                + "var flow=null,bestArea=0;"
-                + "for(var f=0;f<flows.length;f++){var fr=flows[f].getBoundingClientRect();"
-                + "if(fr.width<4||fr.height<4)continue;var area=fr.width*fr.height;"
-                + "if(area>=bestArea){flow=flows[f];bestArea=area;}}"
-                + "var items=flow?Array.prototype.slice.call(flow.children):[];"
-                + "var pick=null;"
-                + "for(var i=items.length-1;i>=0;i--){var el=items[i];var r=el.getBoundingClientRect();"
-                + "if(r.width<4||r.height<4)continue;"
-                + "if(r.bottom<0||r.top>window.innerHeight)continue;"
-                + "if((el.innerText||'').trim().length===0)continue;"
-                + "pick=el;break;}"
-                + "if(!pick){var composer=document.querySelector('[contenteditable=\"true\"]');"
-                + "var cr=composer?composer.getBoundingClientRect():null;"
-                + "var W0=window.innerWidth,H0=window.innerHeight;"
-                + "var x0=Math.max(0,Math.min((W0-S)/2,W0-S));"
-                + "var y0=cr?cr.top-1.5*S-S/2:H0*0.55-S/2;"
-                + "y0=Math.max(0,Math.min(y0,H0-S));"
-                + "return {ok:true,x:x0,y:y0,dpr:window.devicePixelRatio||1};}"
-                + "var r=pick.getBoundingClientRect();var W=window.innerWidth,H=window.innerHeight;"
-                + "var top=Math.max(0,r.top),bottom=Math.min(H,r.bottom);"
-                + "var cx=(r.left+r.right)/2,cy=(top+bottom)/2;"
-                + "var x=Math.max(0,Math.min(cx-S/2,W-S));"
-                + "var y=Math.max(0,Math.min(cy-S/2,H-S));"
-                + "return {ok:true,x:x,y:y,dpr:window.devicePixelRatio||1};"
-                + "})()";
-        try {
-            webView.evaluateJavascript(js, new ValueCallback<String>() {
-                @Override
-                public void onReceiveValue(final String value) {
-                    if (value == null) return;
-                    try {
-                        JSONObject o = new JSONObject(value);
-                        if (!o.optBoolean("ok", false)) return;
-                        final float x = (float) o.optDouble("x", 0) * (float) o.optDouble("dpr", density);
-                        final float y = (float) o.optDouble("y", 0) * (float) o.optDouble("dpr", density);
-                        main.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!bubbleMode || webContainer == null) return;
-                                bubbleCropX = Math.max(0f, x);
-                                bubbleCropY = Math.max(0f, y);
-                                webContainer.setTranslationX(-bubbleCropX);
-                                webContainer.setTranslationY(-bubbleCropY);
-                            }
-                        });
-                    } catch (Throwable ignored) { }
-                }
-            });
-        } catch (Throwable ignored) { }
-    }
-
-    private void forceWebFrameFull() {
-        if (webView == null) return;
-        try {
-            webView.evaluateJavascript("(function(){var r=document.documentElement;"
-                    + "var full=r.hasAttribute('data-dsh-android-fullscreen');"
-                    + "r.style.setProperty('--dsh-xc-frame-h',full?'calc(100% - var(--dsh-android-top, 0px))':'100%','important');"
-                    + "r.style.setProperty('--dsh-xc-frame-top','0px','important');"
-                    + "delete r.dataset.xcKb; delete r.dataset.xcKbPx;"
-                    + "window.dispatchEvent(new Event('resize'));})()", null);
-        } catch (Throwable ignored) { }
-    }
-
-    private void releaseWebFrameOverride() {
-        if (webView == null) return;
-        try {
-            webView.evaluateJavascript("(function(){var r=document.documentElement;"
-                    + "r.style.removeProperty('--dsh-xc-frame-h');"
-                    + "r.style.removeProperty('--dsh-xc-frame-top');"
-                    + "window.dispatchEvent(new Event('resize'));})()", null);
-        } catch (Throwable ignored) { }
-    }
-
     /** 从浮球恢复普通浮窗；同一个 WebView 不换窗口。 */
     private void expandBubble() {
         if (!bubbleMode || windowView == null || windowManager == null) return;
         bubbleMode = false;
-        main.removeCallbacks(bubbleCropTick);
         if (bubblePlaceholder != null && windowView instanceof FrameLayout) {
             try { ((FrameLayout) windowView).removeView(bubblePlaceholder); } catch (Throwable ignored) { }
             bubblePlaceholder = null;
@@ -819,9 +716,8 @@ public class DshFloatService extends Service {
             FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
             wlp.topMargin = dp(44);
-            wlp.bottomMargin = 0;
+            wlp.bottomMargin = imeBottomPx;
             webContainer.setLayoutParams(wlp);
-            webContainer.setTranslationX(0);
             webContainer.setScaleX(1f);
             webContainer.setScaleY(1f);
             webContainer.setTranslationY(0);
@@ -1052,40 +948,18 @@ public class DshFloatService extends Service {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 int imeBottom;
-                boolean imeVisible;
                 if (Build.VERSION.SDK_INT >= 30) {
                     imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
-                    imeVisible = insets.isVisible(WindowInsets.Type.ime());
                 } else {
                     imeBottom = insets.getSystemWindowInsetBottom();
-                    imeVisible = imeBottom > 0;
                 }
-                if (bubbleMode) {
-                    imeBottomPx = 0;
-                } else {
-                    imeBottomPx = imeVisible ? Math.max(0, imeBottom) : 0;
-                }
-                // Keyboard handling is owned by DSH Web (frame height from
-                // visualViewport); adding a native bottom margin here stacks
-                // with that and pushes the composer up twice.
-                if (imeVisible) {
-                    releaseWebFrameOverride();
-                } else {
-                    forceWebFrameFull();
-                }
+                imeBottomPx = Math.max(0, imeBottom);
                 if (!bubbleMode && webContainer != null) {
                     FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) webContainer.getLayoutParams();
-                    int overlap = 0;
-                    if (imeBottomPx > 0 && windowView != null) {
-                        int[] loc = new int[2];
-                        windowView.getLocationOnScreen(loc);
-                        int winBottom = loc[1] + windowView.getHeight();
-                        int keyboardTop = realScreenHeight() - imeBottomPx;
-                        overlap = Math.max(0, winBottom - keyboardTop);
-                    }
-                    if (lp != null && lp.bottomMargin != overlap) {
-                        lp.bottomMargin = overlap;
+                    if (lp != null && lp.bottomMargin != imeBottomPx) {
+                        lp.bottomMargin = imeBottomPx;
                         webContainer.setLayoutParams(lp);
+                        webContainer.setTranslationY(0);
                     }
                 }
                 if (imeBottomPx == 0) scheduleFocusIdle();
@@ -1326,26 +1200,9 @@ public class DshFloatService extends Service {
                 }
                 Log.i(TAG, "onPageFinished " + url);
                 pageLoaded = true;
-                if (!initialCacheResetDone) {
-                    initialCacheResetDone = true;
-                    try { view.clearCache(true); } catch (Throwable ignored) { }
-                    String reset = "(async function(){try{"
-                            + "if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){"
-                            + "var rs=await navigator.serviceWorker.getRegistrations();"
-                            + "for(var i=0;i<rs.length;i++)await rs[i].unregister();}"
-                            + "if(window.caches&&caches.keys){var ks=await caches.keys();"
-                            + "for(var j=0;j<ks.length;j++)await caches.delete(ks[j]);}"
-                            + "}catch(e){} setTimeout(function(){location.reload();},250);})()";
-                    view.evaluateJavascript(reset, null);
-                    return;
-                }
                 CookieManager.getInstance().flush();
                 hideStatus();
-                if (bubbleMode) {
-                    refreshBubbleContent();
-                    main.removeCallbacks(bubbleCropTick);
-                    main.postDelayed(bubbleCropTick, 300L);
-                }
+                if (bubbleMode) refreshBubbleContent();
             }
 
             @Override

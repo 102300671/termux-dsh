@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.termux.dsh"
     android:sharedUserId="com.termux"
-    android:versionCode="81"
-    android:versionName="2.2.77">
+    android:versionCode="60"
+    android:versionName="2.2.56">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28" />
 

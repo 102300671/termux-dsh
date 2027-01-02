@@ -4,16 +4,16 @@
 
 Termux:Dsh 是一个 Android 悬浮窗前端：窗口里运行 DeepSeek Harness（DSH）Web，后端复用 Termux 里的 proot Ubuntu 环境，并直接以 Termux 用户身份执行 `dsh web`。同一个窗口可以在**浮窗 / 全屏 / 浮球**之间切换，不需要另起 Activity 或第二个 WebView。
 
-当前版本：**2.2.77**
+当前版本：**2.2.56**
 
 仓库：<https://github.com/102300671/termux-dsh>  
-发布：<https://github.com/102300671/termux-dsh/releases/tag/v2.2.77>
+发布：<https://github.com/102300671/termux-dsh/releases/tag/v2.2.56>
 
 ![Termux:Dsh screenshot](docs/screenshot.png)
 
 ## 功能
 
-- 浮窗、全屏、浮球共用同一个 WindowManager 窗口和 WebView；浮窗可拖动、缩放；浮球展开保留原页面；浮球内按 1:1 显示最近消息/状态的局部裁切，不缩小整页
+- 浮窗、全屏、浮球共用同一个 WindowManager 窗口和 WebView；浮窗可拖动、缩放；浮球展开保留原页面
 - 全屏时不申请额外 Activity：隐藏系统栏，DSH Web 页面自身背景填顶部；页面内按钮由 DSH 侧 `dsh-mobile-xc` 补丁提供
 - 自动读取 `/root/dsh.log` 的 DSH token；后端未运行时在 App 内启动 `proot-distro login ubuntu -- ... dsh web --no-open`
 - `DshNative` JS bridge：通知、剪贴板、打开链接、文件桌面、虚拟屏（vscreen）等
@@ -71,10 +71,10 @@ export DSH_KEYSTORE="$HOME/termux-dsh-signing/termux-dsh.keystore"
 export DSH_KEYSTORE_PASS='<keystore password>'
 export DSH_KEY_ALIAS=termuxdsh
 export DSH_KEY_PASS='<key password>'
-export VERSION_CODE=81
-export VERSION_NAME=2.2.77
+export VERSION_CODE=60
+export VERSION_NAME=2.2.56
 ./build.sh
-# 输出 dist/TermuxDsh-2.2.77.apk
+# 输出 dist/TermuxDsh-2.2.56.apk
 ```
 
 `ANDROID_JAR`、`LAMBDA_STUBS`、`R8_JAR` 在脚本里有本机默认值，其他环境请显式设置。脚本不会自动生成密钥；请保存好签名密钥，后续升级必须继续使用同一把密钥。
@@ -84,8 +84,8 @@ export VERSION_NAME=2.2.77
 APK **不放在源码树里**，发布时作为 GitHub Release 的附件上传，例如：
 
 ```bash
-gh release create v2.2.77 dist/TermuxDsh-2.2.77.apk \
-  --title "Termux:Dsh 2.2.77" --notes-file CHANGELOG.md
+gh release create v2.2.53 dist/TermuxDsh-2.2.56.apk \
+  --title "Termux:Dsh 2.2.56" --notes-file CHANGELOG.md
 ```
 
 当前仓库未配置 CI；构建机需要 Android SDK、Chrome/WebView 相关依赖和签名密钥。
